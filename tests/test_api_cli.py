@@ -8,9 +8,11 @@ import socket
 import ssl
 import threading
 import time
+from contextlib import contextmanager
 from email.message import Message
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from io import BytesIO
+from types import SimpleNamespace
 from urllib.error import HTTPError
 from urllib.parse import parse_qs, urlsplit
 from urllib.request import Request
@@ -34,6 +36,7 @@ OTHER_ID = "00000000-0000-0000-0000-000000000002"
 
 @pytest.fixture(autouse=True)
 def isolated_client_configuration(tmp_path, monkeypatch):
+    monkeypatch.setattr(api_cli, "PROJECT_ROOT", tmp_path)
     monkeypatch.setattr(api_cli, "DEFAULT_ENV_FILE", tmp_path / ".env.api-client")
     monkeypatch.setattr(api_cli, "STARTUP_WAIT_SECONDS", 0)
     monkeypatch.setattr(api_cli, "POLL_INTERVAL_SECONDS", 0.001)
@@ -318,6 +321,31 @@ def test_resume_does_not_require_workers_ready(api_server, tmp_path):
     assert main(["--latest", *arguments(url, tmp_path)]) == 0
     assert not any(call[1].endswith("/ready") for call in calls)
     assert not any(call[0] == "POST" for call in calls)
+
+
+def test_managed_latest_saves_active_progress_without_submitting_or_polling(
+    api_server, monkeypatch,
+):
+    url, calls, _ = api_server
+    configure(url)
+    lifecycle = []
+
+    @contextmanager
+    def local_api(root, base_url, *, processing):
+        assert not processing and base_url == url
+        lifecycle.append("started")
+        try:
+            yield SimpleNamespace(poll=lambda: None)
+        finally:
+            lifecycle.append("stopped")
+
+    monkeypatch.setattr(api_cli, "managed_local_api", local_api)
+    assert main(["--latest"]) == 1
+    assert [method for method, *_ in calls] == ["GET", "GET", "GET"]
+    report = json.loads(api_cli.DEFAULT_OUTPUT_FILE.read_text())
+    assert report["progress"]["execution_status"] == "running"
+    assert "needs a running worker" in report["error"]
+    assert lifecycle == ["started", "stopped"]
 
 
 def test_confirmed_repeated_query_uses_a_new_key(api_server):

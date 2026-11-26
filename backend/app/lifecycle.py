@@ -49,6 +49,19 @@ def migrate_on_startup() -> bool:
 
 
 @asynccontextmanager
+async def local_read_lifespan(application: FastAPI) -> AsyncIterator[None]:
+    """Open the existing catalogue without recovery, migrations or workers."""
+    application.state.runtime_enforced = True
+    application.state.ready = False
+    await open_database_pool()
+    try:
+        await validate_database_schema()
+        yield
+    finally:
+        await close_database_pool()
+
+
+@asynccontextmanager
 async def lifespan(application: FastAPI) -> AsyncIterator[None]:
     application.state.ready = False
     application.state.runtime_enforced = True

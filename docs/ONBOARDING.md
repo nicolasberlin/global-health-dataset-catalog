@@ -58,13 +58,6 @@ Use the same setup as the [README quick start](../README.md#quick-start):
 
 ```sh
 uv run --locked python scripts/setup_api.py
-# Fill the three RCP_*_API_KEY values in .env.api.
-uv run --locked python scripts/start_api.py
-```
-
-In another terminal:
-
-```sh
 uv run --locked python scripts/api_client.py --query "malaria"
 ```
 
@@ -72,11 +65,18 @@ The private `.env.api` is the canonical local server configuration. The launcher
 loads it as literal settings, never as executable shell code. It constructs the
 host-side `DATABASE_URL` from its PostgreSQL settings, starts the existing Compose
 database and runs Uvicorn on loopback with one worker and proxy headers disabled.
+On macOS and Linux, if the configured local API is stopped, the query prompts for
+the three RCP keys in the terminal and starts the API for that invocation. The
+typed keys are only supplied to the API process. If an API is already running,
+the client uses that API's credentials. Use `--latest` to retrieve saved progress
+without entering keys again.
 The client loads `.env.api-client`, containing only a base URL and local mode.
 `.env.local` is not loaded by these scripts; manually exported settings should be
 migrated deliberately. The optional laboratory has its own configuration.
 
-For manual Python startup, load the required environment and run from the root:
+To keep an API running across client invocations, fill in the three
+`RCP_*_API_KEY` settings in `.env.api` and run `scripts/start_api.py`. For manual
+Python startup, load the required environment and run from the root:
 
 ```sh
 uv run --locked uvicorn app.main:app --app-dir backend \
@@ -95,7 +95,7 @@ provider/model quotas and can persist catalogue records.
 
 The API accepts `API_AUTH_MODE=local` or `public`. The Python client uses
 `API_CLIENT_MODE` in `.env.api-client`. For local use, select `local` and preserve
-the generated API address, database password and model keys. Public deployment
+the generated API address and database password. Public deployment
 uses signed anonymous sessions and the exact website origin described in
 [deployment](DEPLOYMENT.md).
 

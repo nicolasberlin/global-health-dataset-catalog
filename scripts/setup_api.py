@@ -161,10 +161,9 @@ def main(argv=None):
         print(f"Error: {detail}", file=sys.stderr)
         return 1
     print(f"Local configuration prepared: {backend}")
-    print("Fill in the three RCP model keys in .env.api. No API access token is needed.")
     print("Existing values and database credentials are preserved.")
-    print("Start: uv run --locked python scripts/start_api.py")
     print('Search: uv run --locked python scripts/api_client.py --query "pneumonia"')
+    print("On macOS and Linux, the local search prompts for the three RCP model keys.")
     return 0
 
 

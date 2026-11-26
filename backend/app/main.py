@@ -16,13 +16,14 @@ from app.api.middleware import (
 from app.api.router import router as collector_router
 from app.api.routes.sessions import router as sessions_router
 from app.auth.security import (
+    api_auth_mode,
     api_cors_origins,
     configure_access_openapi,
 )
 from app.db.connection import (
     check_database_readiness,
 )
-from app.lifecycle import lifespan
+from app.lifecycle import lifespan, local_read_lifespan
 from app.workers.state import workers_ready
 from collector.llm.voter_factory import validate_default_classifier_configuration
 
@@ -67,9 +68,9 @@ async def ready(request: Request) -> JSONResponse:
     )
 
 
-def create_app() -> FastAPI:
+def create_app(*, app_lifespan=lifespan) -> FastAPI:
     """Construct an independent core API; optional routes are registered by extensions."""
-    application = FastAPI(title="Global Health API", version="0.1.0", lifespan=lifespan)
+    application = FastAPI(title="Global Health API", version="0.1.0", lifespan=app_lifespan)
     application.add_middleware(ApplicationAvailabilityMiddleware)
     application.add_middleware(
         RequestBodyLimitMiddleware,
@@ -95,6 +96,12 @@ def create_app() -> FastAPI:
     )
     configure_access_openapi(application)
     return application
+
+
+def create_local_read_app() -> FastAPI:
+    if api_auth_mode() != "local":
+        raise RuntimeError("The local read API requires local access mode.")
+    return create_app(app_lifespan=local_read_lifespan)
 
 
 app = create_app()

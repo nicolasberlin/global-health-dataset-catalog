@@ -160,6 +160,33 @@ async def test_explicit_migration_mode_verifies_without_ddl(monkeypatch):
     assert not main.app.state.ready
 
 
+async def test_local_read_api_opens_catalogue_and_refuses_commands_without_model_keys(monkeypatch):
+    monkeypatch.setenv("API_AUTH_MODE", "local")
+    for name in ("open_database_pool", "close_database_pool", "validate_database_schema",
+                 "init_database", "mark_interrupted_search_sessions_error"):
+        monkeypatch.setattr(lifecycle, name, AsyncMock())
+    workers = Mock()
+    monkeypatch.setattr(lifecycle, "persisted_workers", workers)
+    monkeypatch.setattr(main, "validate_default_classifier_configuration", Mock())
+    application = main.create_local_read_app()
+    transport = ASGITransport(app=application, client=("127.0.0.1", 1234))
+    async with application.router.lifespan_context(application):
+        async with AsyncClient(transport=transport, base_url="http://127.0.0.1") as client:
+            assert (await client.get("/health")).status_code == 200
+            assert (await client.get("/ready")).status_code == 503
+            response = await client.post(
+                "/collector/searches", json={"query": "malaria"}, headers={"Idempotency-Key": "1"},
+            )
+            assert response.status_code == 503
+    lifecycle.open_database_pool.assert_awaited_once()
+    lifecycle.validate_database_schema.assert_awaited_once()
+    lifecycle.close_database_pool.assert_awaited_once()
+    lifecycle.init_database.assert_not_awaited()
+    lifecycle.mark_interrupted_search_sessions_error.assert_not_awaited()
+    main.validate_default_classifier_configuration.assert_not_called()
+    workers.assert_not_called()
+
+
 async def test_startup_activates_generation_then_recovers_parents_before_votes(monkeypatch):
     events = []
     ownership = Mock(healthy=True, lost=asyncio.Event(), activate=AsyncMock(

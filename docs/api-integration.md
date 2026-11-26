@@ -178,10 +178,12 @@ python3 scripts/api_client.py --query "malaria" --timeout 1800
 Choose exactly one of `--query` and `--latest`. A query submits a new search,
 follows the pipeline, then retrieves datasets in batches of 100 and bounded
 diagnostics. These are real operations that consume provider/model quotas and
-can persist catalogue records. `--latest` retrieves the most recent search for
-the current owner, waits if necessary, and fetches its results. It never restarts
-failed work. Another search created in the meantime changes what latest means.
-The script always waits for the selected search. To retrieve an older search
+can persist catalogue records. If the client starts its own local API, the
+terminal prompts for the model keys and the API runs until the command exits.
+`--latest` retrieves the most recent search for the current owner and waits for
+results when workers are running. Its local fallback reads saved progress
+without requiring model keys or starting workers. It never restarts failed work.
+Another search created in the meantime changes what latest means. To retrieve an older search
 with another HTTP client, use its saved progress URL. Manual retry commands belong
 to the separately maintained web integration and are not published by this API.
 

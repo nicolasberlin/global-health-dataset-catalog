@@ -12,10 +12,11 @@ import re
 import shlex
 import socket
 import stat
+import subprocess
 import sys
 import tempfile
 import time
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 from email.utils import parsedate_to_datetime
 from functools import partial
 from http.cookiejar import MozillaCookieJar
@@ -32,6 +33,11 @@ from urllib.request import (
     build_opener,
 )
 from uuid import UUID, uuid4
+
+try:
+    from scripts.start_api import SetupError, managed_local_api
+except ModuleNotFoundError:  # Direct invocation: python scripts/api_client.py
+    from start_api import SetupError, managed_local_api
 
 MAX_RESPONSE_BYTES = 8 * 1024 * 1024
 MAX_REQUEST_BYTES = 64 * 1024
@@ -589,10 +595,15 @@ def _save_pending_search(pending):
     )
 
 
-def _interruption_hint(report):
+def _interruption_hint(report, *, managed=False):
     if report.get("command_state") == "uncertain":
         return "Acceptance is unknown. Run the same --query again to recover without a duplicate."
     if report.get("search_id"):
+        if managed:
+            return (
+                "The local API stops when this command exits. "
+                "Use --latest to read saved progress."
+            )
         return (
             "The search is not cancelled. Resume retrieval with --latest "
             "(the most recent search, which may change if another search is created)."
@@ -602,11 +613,13 @@ def _interruption_hint(report):
     return "No search request was submitted by this run."
 
 
-def startup_checks(client, *, processing, access_mode="local"):
+def startup_checks(client, *, processing, access_mode="local", process=None):
     """Wait for the API before submitting work; retrieval does not require workers."""
     deadline = time.monotonic() + STARTUP_WAIT_SECONDS
     announced = False
     while True:
+        if process is not None and process.poll() is not None:
+            raise APIError("The local API exited before becoming ready. Check its startup output.")
         try:
             options = {"deadline": deadline} if STARTUP_WAIT_SECONDS else {}
             checks = {"health": client.request("GET", "/health", **options)}
@@ -619,15 +632,16 @@ def startup_checks(client, *, processing, access_mode="local"):
             )
             remaining = deadline - time.monotonic()
             if remaining <= 0 and STARTUP_WAIT_SECONDS > 0:
+                if process is not None:
+                    hint = "Check the local API startup output."
+                elif access_mode == "local":
+                    hint = "Start the local API with: python scripts/start_api.py"
+                else:
+                    hint = "Check the public API address or contact its operator."
                 raise APIError(
                     "The API is not reachable or ready after "
                     f"{STARTUP_WAIT_SECONDS} seconds. "
-                    "No search command was submitted by this run. "
-                    + (
-                        "Start the local API with: python scripts/start_api.py"
-                        if access_mode == "local" else
-                        "Check the public API address or contact its operator."
-                    ),
+                    f"No search command was submitted by this run. {hint}",
                     status=exc.status, retry_after=exc.retry_after,
                 ) from exc
             if not retryable or remaining <= 0:
@@ -642,8 +656,9 @@ def startup_checks(client, *, processing, access_mode="local"):
             time.sleep(min(1, remaining))
 
 
-def run(args):
+def run(args, resources: ExitStack):
     report, client, report_saved = {"base_url": args.base_url}, None, False
+    process = None
     if args.query:
         report["command_state"] = "not_submitted"
 
@@ -661,8 +676,19 @@ def run(args):
         )
         pending = _read_pending_search() if args.query else None
         _check_pending_search(pending, client, args)
+        if args.access_mode == "local":
+            try:
+                process = resources.enter_context(
+                    managed_local_api(PROJECT_ROOT, args.base_url, processing=bool(args.query)),
+                )
+            except SetupError as exc:
+                raise APIError(str(exc)) from None
+            except (OSError, subprocess.SubprocessError):
+                raise APIError(
+                    "Could not start the local API. Check Docker and the local API settings."
+                ) from None
         report.update(startup_checks(
-            client, processing=bool(args.query), access_mode=args.access_mode,
+            client, processing=bool(args.query), access_mode=args.access_mode, process=process,
         ))
         if args.access_mode == "public":
             client.request("POST", "/session")
@@ -713,6 +739,8 @@ def run(args):
             )
             if not snapshot["polling_required"]:
                 break
+            if args.latest and process is not None:
+                raise APIError("The saved search still needs a running worker to continue.")
             remaining = deadline - time.monotonic()
             if remaining <= 0:
                 raise APIError("The result retrieval deadline was exceeded.")
@@ -740,7 +768,9 @@ def run(args):
         print(f"Report: {DEFAULT_OUTPUT_FILE}", flush=True)
         return 2 if failed else 0
     except KeyboardInterrupt:
-        report["error"] = "Client interrupted. " + _interruption_hint(report)
+        report["error"] = "Client interrupted. " + _interruption_hint(
+            report, managed=process is not None,
+        )
         exit_code = 130
     except (APIError, OSError, ValueError, KeyError, TypeError, RecursionError) as exc:
         if isinstance(exc, APIError):
@@ -758,7 +788,7 @@ def run(args):
             report["error"] = "Could not read or write a client file."
         else:
             report["error"] = "Could not process the API response or client data."
-        report["error"] += " " + _interruption_hint(report)
+        report["error"] += " " + _interruption_hint(report, managed=process is not None)
         exit_code = 1
     try:
         persist()
@@ -773,14 +803,15 @@ def run(args):
 def main(argv=None):
     try:
         args = parse_args(argv)
-        with client_lock():
-            return run(args)
+        with client_lock(), ExitStack() as resources:
+            return run(args, resources)
     except KeyboardInterrupt:
-        print("Client interrupted before a search was submitted.", file=sys.stderr)
+        print("Client interrupted.", file=sys.stderr)
         return 130
-    except (APIError, OSError) as exc:
+    except (APIError, SetupError, OSError) as exc:
         print(
-            f"Error: {exc}" if isinstance(exc, APIError) else "Could not access client files.",
+            f"Error: {exc}" if isinstance(exc, (APIError, SetupError))
+            else "Could not access client files.",
             file=sys.stderr,
         )
         return 1

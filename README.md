@@ -23,31 +23,20 @@ uv sync --locked --python 3.11
 uv run --locked python scripts/setup_api.py
 ```
 
-Fill in `RCP_DEEPSEEK_API_KEY`, `RCP_GEMMA_MEDITRON_API_KEY` and
-`RCP_APERTUS_MEDITRON_API_KEY` in the generated, Git-ignored `.env.api`.
 The helper generates a PostgreSQL password and a local client configuration.
 Rerunning it preserves existing files and secrets.
 
-Start PostgreSQL and the API:
-
-```sh
-uv run --locked python scripts/start_api.py
-```
-
-The launcher uses `docker-compose.local.yml`, waits for PostgreSQL and runs one
-API process on `127.0.0.1:8001` with proxy headers disabled. Keep this terminal open.
-In another terminal:
+On macOS or Linux, start Docker and run the search in your terminal.
 
 ```sh
 uv run --locked python scripts/api_client.py --query "pneumonia"
 ```
 
-The client submits one keyed search, tracks it and fetches saved datasets and
-diagnostics. Real searches consume model/provider quotas.
-
-- API: `http://127.0.0.1:8001`
-- Interactive documentation: `http://127.0.0.1:8001/docs`
-- Report: `research/api/outputs/search-report.json`
+When the configured local API address is free, the client prompts for the three
+RCP model keys with input hidden. It starts PostgreSQL and one local API process,
+passes the keys to that process in memory, then submits and tracks the search.
+The client writes the report to `research/api/outputs/search-report.json`. Real
+searches consume model/provider quotas.
 
 All local searches belong to `local-user`. If submission acceptance is unknown
 after a connection failure, repeat the same `--query`: the client reuses its
@@ -60,8 +49,13 @@ uv run --locked python scripts/api_client.py --latest
 
 Only `--query`, `--latest` and optional `--timeout SECONDS` are exposed. The client
 waits up to 15 minutes by default, checks progress every 3 seconds and uses a
-30-second deadline per HTTP request. Stopping retrieval does not cancel accepted
-work. Latest always refers to the most recent search and does not restart failures.
+30-second deadline per HTTP request. A client-started API shuts down when the
+command exits, including after a timeout or Ctrl+C. PostgreSQL and saved progress
+remain available. `--latest` reads that progress without asking for keys. It
+always refers to the most recent search and does not restart failures.
+If an API is already running at the configured address, the client connects to it
+and uses its existing model configuration. Work on that separately started API
+can continue after the client exits.
 The default setup uses port `8001` without writing `API_PORT` or `API_BASE_URL`
 into the local configuration files. These overrides are only needed for a
 custom address. Connection settings live in `.env.api-client`: `API_BASE_URL`, `API_CLIENT_MODE`
@@ -102,7 +96,9 @@ removing data:
 docker compose --env-file .env.api -f docker-compose.local.yml stop postgres
 ```
 
-Run `scripts/start_api.py` again to resume. Do not remove database volumes unless
+Run `scripts/api_client.py --latest` to inspect saved progress. To run the API
+independently of the client, configure the three `RCP_*_API_KEY` settings in
+`.env.api` and run `scripts/start_api.py`. Do not remove database volumes unless
 you explicitly intend to delete their contents.
 
 | Problem | Action |
