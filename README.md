@@ -160,7 +160,7 @@ collector/         Repository discovery, classification and bounded validation
 browser/           Isolated browser service for collection fallback
 deploy/            Example Traefik proxy configuration
 scripts/           Local API configuration helper and HTTP client
-tests/             Python unit and integration tests
+tests/             Python unit and integration tests grouped by responsibility
 docs/              Integration, development, architecture and deployment guides
 research/          Private generated API reports and diagnostic-reading guide
 search_lab/        Optional laboratory with its own small interface and local data

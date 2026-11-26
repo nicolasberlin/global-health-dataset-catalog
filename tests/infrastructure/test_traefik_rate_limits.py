@@ -12,14 +12,14 @@ import os
 import subprocess
 import time
 import uuid
-from pathlib import Path
 
 import httpx
 import pytest
+from helpers.paths import PROJECT_ROOT
 
 IMAGE = os.environ.get("TRAEFIK_TEST_IMAGE")
 pytestmark = pytest.mark.skipif(not IMAGE, reason="Set TRAEFIK_TEST_IMAGE for proxy tests")
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = PROJECT_ROOT
 SERVER = '''
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json, threading
@@ -60,6 +60,11 @@ def configuration():
         'PUBLIC_HOST', 'POSTGRES_PASSWORD', 'RCP_DEEPSEEK_API_KEY',
         'RCP_GEMMA_MEDITRON_API_KEY', 'RCP_APERTUS_MEDITRON_API_KEY',
     ], 'test.invalid'))
+    env.update({
+        'API_AUTH_MODE': 'public',
+        'API_PUBLIC_ORIGIN': 'https://test.invalid',
+        'API_SESSION_SECRET': 'test-only-public-session-secret-0000000000',
+    })
     compose = json.loads(subprocess.check_output([
         'docker', 'compose', '--env-file', os.devnull, '-f', str(ROOT / 'docker-compose.yml'),
         'config', '--format', 'json',

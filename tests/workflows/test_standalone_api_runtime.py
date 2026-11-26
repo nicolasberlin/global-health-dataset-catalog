@@ -16,9 +16,10 @@ from pathlib import Path
 import httpx
 import pytest
 from app.db.connection import _require_database_pool
+from helpers.paths import PROJECT_ROOT
 
 pytestmark = pytest.mark.anyio
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = PROJECT_ROOT
 SESSION_SECRET = "fixture-public-session-secret-0000000000000000"
 
 
@@ -69,7 +70,7 @@ class APIProcess:
                 sys.executable,
                 "-m",
                 "uvicorn",
-                "api_verification_harness:app",
+                "helpers.api_verification_harness:app",
                 "--host",
                 "127.0.0.1",
                 "--port",

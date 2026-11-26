@@ -3,9 +3,9 @@ from __future__ import annotations
 import copy
 import json
 from dataclasses import replace
-from pathlib import Path
 
 import pytest
+from helpers.paths import FIXTURES_ROOT
 
 from collector.collection.connectors.figshare import FigshareConnector
 from collector.collection.connectors.http import JsonResponse
@@ -23,7 +23,7 @@ FILE = "https://ndownloader.figshare.com/files/36733443"
 
 @pytest.fixture
 def record():
-    path = Path(__file__).parent / "fixtures/connectors/figshare_record.json"
+    path = FIXTURES_ROOT / "connectors/figshare_record.json"
     return json.loads(path.read_text())
 
 

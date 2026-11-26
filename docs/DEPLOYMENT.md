@@ -459,10 +459,10 @@ checks; repository tests cannot certify an external Traefik installation.
 ## Regression checks
 
 ```bash
-.venv/bin/pytest tests/test_safe_fetch.py tests/test_container_entrypoint.py
+.venv/bin/pytest tests/collector/network/test_safe_fetch.py tests/infrastructure/test_container_entrypoint.py
 docker build -f backend/Dockerfile -t global-health-security-check:local .
 EGRESS_TEST_IMAGE=global-health-security-check:local \
-  .venv/bin/pytest tests/test_container_egress.py
+  .venv/bin/pytest tests/infrastructure/test_container_egress.py
 ```
 
 The Docker test creates disposable IPv4/IPv6 containers and a network, without
@@ -638,7 +638,7 @@ alone is not a permanent identification contract.
 Run the isolated proxy tests with:
 
 ```sh
-TRAEFIK_TEST_IMAGE=traefik:v3.7.5 .venv/bin/pytest tests/test_traefik_rate_limits.py -s
+TRAEFIK_TEST_IMAGE=traefik:v3.7.5 .venv/bin/pytest tests/infrastructure/test_traefik_rate_limits.py -s
 ```
 
 These tests load the Compose router/middleware labels into an isolated Traefik
@@ -646,13 +646,13 @@ with a counting upstream and 5/10/20 identities from one source IP. They verify
 the configured defaults, then lengthen only the test refill period to one hour
 to exercise burst exhaustion and verify that diagnostics do not consume the API
 bucket. They do not mount the Docker socket, read production `.env`, or call model providers. Backend session,
-admission and polling quotas are covered by `tests/test_public_quotas.py` against
+admission and polling quotas are covered by `tests/api/test_public_quotas.py` against
 PostgreSQL. Neither suite certifies the live forwarding chain or throughput.
 
 The original ten-second polling benchmark remains opt-in:
 
 ```sh
-TRAEFIK_LOAD_BENCHMARK=1 TRAEFIK_TEST_IMAGE=traefik:v3.7.5 .venv/bin/pytest tests/test_traefik_rate_limits.py -k same_ip_polling -s
+TRAEFIK_LOAD_BENCHMARK=1 TRAEFIK_TEST_IMAGE=traefik:v3.7.5 .venv/bin/pytest tests/infrastructure/test_traefik_rate_limits.py -k same_ip_polling -s
 ```
 
 It uses the unmodified production periods and requires a sufficiently fast load

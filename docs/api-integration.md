@@ -429,7 +429,7 @@ same payload for network retries, so a repeated request does not create another
 search. Follow `Location`/`progress_url` and fetch the saved dataset IDs when ready.
 Processing continues without a connected or polling client.
 
-`tests/test_async_searches.py` verifies admission/replay concurrency, ownership,
+`tests/workflows/test_async_searches.py` verifies admission/replay concurrency, ownership,
 queue and public quotas, SQL rollback, lost commit acknowledgement, migration,
 restart fencing, local result restoration, and a single-POST pipeline that reaches
 saved datasets after its HTTP client closes. Tests use real isolated PostgreSQL
@@ -455,12 +455,12 @@ simulate provider/model responses and do not make paid model calls:
 
 ```sh
 .venv/bin/python -m pytest \
-  tests/test_standalone_api_contract.py \
-  tests/test_standalone_api_failures.py \
-  tests/test_standalone_api_runtime.py \
-  tests/test_search_command_routes.py \
-  tests/test_async_searches.py \
-  tests/test_diagnostic_routes.py
+  tests/api/test_standalone_api_contract.py \
+  tests/workflows/test_standalone_api_failures.py \
+  tests/workflows/test_standalone_api_runtime.py \
+  tests/api/test_search_command_routes.py \
+  tests/workflows/test_async_searches.py \
+  tests/api/test_diagnostic_routes.py
 ```
 
 The contract suite checks the published authentication and response schemas,
@@ -478,7 +478,7 @@ The integration client has separate local HTTP tests, with neither PostgreSQL no
 provider credentials required:
 
 ```sh
-.venv/bin/python -m pytest tests/test_api_cli.py
+.venv/bin/python -m pytest tests/scripts/test_api_cli.py
 ```
 
 Launching `scripts/api_client.py` against a normally configured API is a separate live

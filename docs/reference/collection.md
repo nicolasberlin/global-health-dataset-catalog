@@ -183,9 +183,19 @@ is intact or contains a valid workbook.
 | `restricted` | Access needs permission or an unsupported authenticated flow. |
 | `unconfirmed` | Network/content evidence cannot confirm a valid data response. |
 
-A failed alternative does not invalidate another proven distribution. Without a
-proven distribution, restricted/unconfirmed checks are inconclusive. Dataset
-semantic acceptance and access validation are separate decisions.
+A failed alternative does not invalidate another proven distribution. For a
+semantically accepted dataset, no validated distribution means an `incomplete`
+collection outcome, including when every checked resource is `unavailable`
+(HTTP 404 or 410), `restricted` or `unconfirmed`. Dataset semantic acceptance and
+access validation are separate decisions: a 404 confirms the file is missing,
+but supplies no validated resource to retain.
+
+If the only CSV returns 404, the job finishes with `status=done`, `saved_count=0`
+and `outcome=incomplete`, with a `verification_unconfirmed` validation diagnostic.
+The candidate's collection follow-up has `state=empty`; no dataset or distribution
+is saved to the catalogue. The failed access check remains in the job's validation
+failure records and diagnostic trace. See [pipeline outcomes](pipeline-outcomes.md)
+for search-level aggregation and the distinction between `state` and `outcome`.
 
 Socrata CSV/JSON distributions expose a paginated SODA API rather than a complete
 file export. Links begin with `$limit=1000`, `$offset=0`, `$order=:id`. Persisted
@@ -299,7 +309,7 @@ Use `execution_status` for queued/running/waiting/terminal work and
 | `null` | Work is active, queued or scheduled for retry. |
 | `results` | Required checks concluded and datasets are available. |
 | `empty` | Required checks concluded with no retained dataset. |
-| `incomplete` | A required check did not conclude; usable saved results may exist. |
+| `incomplete` | Required processing or resource validation did not complete successfully; usable saved results may exist. |
 
 Successful fallback retains earlier failures without making the conclusion
 incomplete. Admission caps describe a limited search scope, not exhaustive
@@ -417,10 +427,11 @@ requests, five pages per source, 65,536-byte samples, three checks and one saved
 distribution. Related connector metadata reads have separate bounded traversal
 rules in the connector reference.
 
-For changes, exercise [budget boundaries](../../tests/test_collection_budget.py),
-[network deadlines](../../tests/test_collection_budget_network.py),
-[durable budget claims](../../tests/test_collection_budget_persistence.py) and
-[model recovery](../../tests/test_llm_recovery.py). Use simulated providers and a
+For changes, exercise [collection budget boundaries](../../tests/collector/collection/test_collection_budget.py),
+[expired jobs and partial results](../../tests/workflows/test_collection_budget.py),
+[network deadlines](../../tests/collector/network/test_collection_budget_network.py),
+[durable budget claims](../../tests/db/test_collection_budget_persistence.py) and
+[model recovery](../../tests/workflows/test_llm_recovery.py). Use simulated providers and a
 disposable PostgreSQL database; ordinary verification needs no live model quota.
 Browser security tests additionally cover service authentication/expiry and
 private-address refusal. Follow [onboarding](../ONBOARDING.md) for test setup.

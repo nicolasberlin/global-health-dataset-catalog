@@ -37,6 +37,7 @@ is conclusive.
 | No running or immediately queued work, automatic retry scheduled | `waiting_retry` | `null` |
 | All required checks concluded, datasets available | `finished` | `results` |
 | All required checks concluded, no dataset retained | `finished` | `empty` |
+| Dataset accepted, but no distribution passed access validation | `finished` | `incomplete` |
 | Processing concluded with an inconclusive necessary check | `finished` | `incomplete` |
 | Initial discovery failed, or every attempted downstream branch failed | `failed` | `incomplete` |
 
@@ -56,10 +57,22 @@ counts are never inferred empty from an empty candidate list.
 
 An incomplete result may contain usable saved datasets. A failed alternative
 resource does not invalidate a dataset whose required access check succeeded on
-another distribution. If no distribution was validated, `restricted` and
-`unconfirmed` checks are inconclusive; a confirmed missing resource (`unavailable`)
-is a concluded negative check. Inconclusive pages are not counted as semantic
-rejections. CAPTCHA/login barriers on landing pages without usable links, and
+another distribution. For a semantically accepted dataset, retaining no validated
+distribution makes collection incomplete. This includes `restricted`, `unconfirmed`
+and `unavailable` access results. HTTP 404 or 410 confirms that the requested
+resource is missing (`unavailable`), but does not complete the accepted dataset's
+access validation. The failed resource check remains recorded and collection
+reports `verification_unconfirmed` at the `validation` stage.
+
+For example, with one accepted dataset whose only CSV returns HTTP 404, no dataset
+is saved. The collection job has `status=done`, `execution_status=finished`,
+`outcome=incomplete` and `saved_count=0`; its follow-up has `state=empty`.
+The search returns `execution_status=finished`, `outcome=incomplete`,
+`polling_required=false` and `dataset_ids=[]`. The compatibility value `state=empty`
+describes the absence of saved datasets; it does not imply `outcome=empty`.
+
+Inconclusive pages are not counted as semantic rejections.
+CAPTCHA/login barriers on landing pages without usable links, and
 unexpected non-HTML landing responses, fail collection with a structured cause.
 These checks use existing bounded evidence and do not guarantee detection of
 every possible access barrier.
@@ -132,11 +145,11 @@ Deployment requires a single backend instance/process. Queued work survives star
 interrupted work receives `processing_interrupted`. Requeueing clears the current
 terminal diagnostic, and older attempts cannot overwrite a new attempt's state.
 
-`tests/test_pipeline_outcomes.py` exercises execution combinations, typed HTTP
+`tests/workflows/test_pipeline_outcomes.py` exercises execution combinations, typed HTTP
 errors, sanitization, provider deadlines, and access checks with simulated
-providers. `tests/test_pipeline_outcomes_persistence.py` exercises initialization,
+providers. `tests/workflows/test_pipeline_outcomes_persistence.py` exercises initialization,
 local results, report publication, failed-vote causes, partial usable results and
 restart/stale-write behavior with a real isolated PostgreSQL database.
 
-`tests/test_llm_recovery.py` verifies the
+`tests/workflows/test_llm_recovery.py` verifies the
 policy, real database transitions, lost acknowledgements and owned HTTP retries.

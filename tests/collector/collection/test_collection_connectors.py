@@ -4,9 +4,9 @@ import copy
 import io
 import json
 from dataclasses import replace
-from pathlib import Path
 
 import pytest
+from helpers.paths import FIXTURES_ROOT
 
 from collector.budget import collection_budget
 from collector.collection.browser import BrowserSession
@@ -23,7 +23,7 @@ from collector.network.json import fetch_json_url
 
 ZENODO = "https://zenodo.org/records/123"
 DATAVERSE = "https://dataverse.harvard.edu/file.xhtml?fileId=123"
-FIXTURES = Path(__file__).parent / "fixtures" / "connectors"
+FIXTURES = FIXTURES_ROOT / "connectors"
 
 
 @pytest.fixture

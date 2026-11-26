@@ -264,11 +264,17 @@ Shared pytest fixtures belong in `tests/fixtures.py`, registered by the root
 simulated provider responses belong in `tests/helpers/`. Import those helpers
 directly instead of importing from another `test_*.py` module.
 
+Tests are grouped by responsibility under `tests/api/`, `tests/db/`,
+`tests/workers/`, `tests/collector/`, `tests/infrastructure/`, `tests/scripts/`
+and `tests/workflows/`. The [test directory guide](../tests/README.md) describes
+where new tests belong and how to run a selected domain. Use
+`helpers.paths.PROJECT_ROOT` and `helpers.paths.FIXTURES_ROOT` for shared paths.
+
 From the repository root, after installing development dependencies:
 
 ```sh
 .venv/bin/ruff check .
-.venv/bin/pytest tests
+.venv/bin/pytest tests --ignore=tests/packaging --ignore=tests/e2e
 .venv/bin/pytest search_lab/tests
 git diff --check
 ```
@@ -284,7 +290,7 @@ docker run --name global-health-test-db --rm -d \
   -p 127.0.0.1:55432:5432 postgres:16
 docker exec global-health-test-db pg_isready -U global_health_test -d global_health_test
 export TEST_DATABASE_URL="postgresql://global_health_test:local-test-only@127.0.0.1:55432/global_health_test"
-.venv/bin/pytest tests
+.venv/bin/pytest tests --ignore=tests/packaging --ignore=tests/e2e
 .venv/bin/pytest search_lab/tests
 ```
 
@@ -299,11 +305,13 @@ are removed when it stops; no application volume is reused.
 
 | Change | Validation |
 | --- | --- |
-| Public API contract | `tests/test_standalone_api_contract.py`, `tests/test_search_command_routes.py` |
-| Ownership, errors or recovery | `tests/test_standalone_api_failures.py`, relevant worker/database tests |
-| Process startup/restart | `tests/test_standalone_api_runtime.py`, with the disposable test database |
+| Public API contract | `tests/api/test_standalone_api_contract.py`, `tests/api/test_search_command_routes.py` |
+| Backend packaging, standalone startup or runtime dependencies | `.venv/bin/pytest --noconftest tests/packaging -ra`, with Docker and package-index access |
+| End-to-end HTTP search workflows | `.venv/bin/pytest --confcutdir=tests/e2e tests/e2e -ra`, with Docker for disposable PostgreSQL |
+| Ownership, errors or recovery | `tests/workflows/test_standalone_api_failures.py`, relevant worker/database tests |
+| Process startup/restart | `tests/workflows/test_standalone_api_runtime.py`, with the disposable test database |
 | Connector | Its contract fixtures; see [connector development](reference/collection-connectors.md#adding-a-connector) |
-| Browser session or CORS contract | `tests/test_visitor_sessions.py`, `tests/test_security.py`, `tests/api/test_api_cors.py` |
+| Browser session or CORS contract | `tests/api/test_visitor_sessions.py`, `tests/api/test_security.py`, `tests/api/test_api_cors.py`, `tests/api/test_cors_headers.py` |
 | Browser collection service | `npm --prefix browser ci`, then `npm --prefix browser test` |
 | Laboratory | [Its own test instructions](../search_lab/README.md#test-and-remove) |
 
@@ -349,5 +357,7 @@ extra API handlers are maintained locally in the Git-ignored `interface_web/`
 directory. Installation, tests and CI must work without that directory.
 
 Shared database/provider fixtures are registered by the root `conftest.py` from
-`tests/fixtures.py`. Run `.venv/bin/pytest tests search_lab/tests` for the public
-Python suites. The private web interface keeps its own tests and instructions.
+`tests/fixtures.py`. Run
+`.venv/bin/pytest tests search_lab/tests --ignore=tests/packaging --ignore=tests/e2e` for the public
+Python suites, and run the isolated installation/startup checks separately as shown above.
+The private web interface keeps its own tests and instructions.

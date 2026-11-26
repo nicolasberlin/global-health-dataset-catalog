@@ -5,11 +5,11 @@ from __future__ import annotations
 import os
 import subprocess
 import sys
-from pathlib import Path
 from unittest.mock import AsyncMock
 
 import pytest
 from app import main
+from helpers.paths import PROJECT_ROOT
 from httpx import ASGITransport, AsyncClient
 
 CORE_PATHS = {
@@ -24,18 +24,18 @@ CORE_PATHS = {
 }
 
 
-def test_core_imports_and_openapi_work_when_extensions_cannot_be_imported(tmp_path):
-    root = Path(__file__).resolve().parents[1]
+def test_api_can_be_created_without_web_interface(tmp_path):
+    root = PROJECT_ROOT
     code = """
 import importlib.abc
 import sys
-class BlockPrivateInterface(importlib.abc.MetaPathFinder):
+class BlockWebInterface(importlib.abc.MetaPathFinder):
     def find_spec(self, fullname, path=None, target=None):
         if fullname == 'interface_web' or fullname.startswith('interface_web.'):
             raise AssertionError(
                 'The core API tried to import the private web interface: ' + fullname
             )
-sys.meta_path.insert(0, BlockPrivateInterface())
+sys.meta_path.insert(0, BlockWebInterface())
 from app.main import create_app
 application = create_app()
 assert set(application.openapi()['paths']) == set(sys.argv[1:])
@@ -46,16 +46,15 @@ assert not any(name == 'interface_web' or name.startswith('interface_web.') for 
         "API_AUTH_MODE": "local",
         "PYTHONPATH": os.pathsep.join([str(root / "backend"), str(root)]),
     }
-    subprocess.run(
+    result = subprocess.run(
         [sys.executable, "-c", code, *sorted(CORE_PATHS)],
         cwd=tmp_path,
         env=environment,
-        check=True,
         capture_output=True,
         text=True,
         timeout=10,
     )
-
+    assert result.returncode == 0, result.stderr
 
 @pytest.mark.anyio
 async def test_readiness_belongs_to_the_requested_application(monkeypatch):

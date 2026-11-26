@@ -160,17 +160,17 @@ from this diagram. The complete static DB import graph was checked for cycles.
 | `backend/app/workers/search/worker.py` | Updated imports/call sites to the owning modules; existing processing behavior and assertions retained. |
 | `backend/app/workers/stores.py` | Updated imports/call sites to the owning modules; existing processing behavior and assertions retained. |
 | `tests/helpers/database.py` | Updated imports/call sites to the owning modules; existing processing behavior and assertions retained. |
-| `tests/test_async_searches.py` | Updated admission/completion imports and the downstream quota-failure monkeypatch target. |
-| `tests/test_backend_persistence_review.py` | Updated imports/call sites to the owning modules; existing processing behavior and assertions retained. |
-| `tests/test_collection_failure_details.py` | Updated imports/call sites to the owning modules; existing processing behavior and assertions retained. |
-| `tests/test_collection_traces.py` | Updated imports/call sites to the owning modules; existing processing behavior and assertions retained. |
-| `tests/test_collection_workflow.py` | Updated imports/call sites to the owning modules; existing processing behavior and assertions retained. |
-| `tests/test_database.py` | Updated imports/call sites to the owning modules; existing processing behavior and assertions retained. |
-| `tests/test_llm_recovery.py` | Updated imports/call sites to the owning modules; existing processing behavior and assertions retained. |
-| `tests/test_search_progress.py` | Updated imports/call sites to the owning modules; existing processing behavior and assertions retained. |
-| `tests/test_vote_persistence.py` | Updated imports/call sites to the owning modules; existing processing behavior and assertions retained. |
-| `tests/test_worker_claims.py` | Updated the dynamically selected classification module used by claim and rollback tests. |
-| `tests/test_worker_persistence.py` | Updated imports/call sites to the owning modules; existing processing behavior and assertions retained. |
+| `tests/workflows/test_async_searches.py` | Updated admission/completion imports and the downstream quota-failure monkeypatch target. |
+| `tests/db/` | Updated imports/call sites to the owning modules; existing processing behavior and assertions retained. |
+| `tests/collector/collection/test_collection_failure_details.py` | Updated imports/call sites to the owning modules; existing processing behavior and assertions retained. |
+| `tests/db/test_collection_traces.py` | Updated imports/call sites to the owning modules; existing processing behavior and assertions retained. |
+| `tests/workflows/test_collection_workflow.py` | Updated imports/call sites to the owning modules; existing processing behavior and assertions retained. |
+| `tests/db/` | Updated imports/call sites to the owning modules; existing processing behavior and assertions retained. |
+| `tests/workflows/test_llm_recovery.py` | Updated imports/call sites to the owning modules; existing processing behavior and assertions retained. |
+| `tests/db/test_search_progress.py` | Updated imports/call sites to the owning modules; existing processing behavior and assertions retained. |
+| `tests/db/test_vote_persistence.py` | Updated imports/call sites to the owning modules; existing processing behavior and assertions retained. |
+| `tests/db/test_worker_claims.py` | Updated the dynamically selected classification module used by claim and rollback tests. |
+| `tests/workers/test_worker_persistence.py` | Updated imports/call sites to the owning modules; existing processing behavior and assertions retained. |
 | `docs/technical-design-document.md` | Describes module ownership, dependency direction and transaction boundaries. |
 | `docs/ONBOARDING.md` | Updates the navigation table and search walkthrough. |
 | `docs/reference/python-function-index.md` | Regenerated definitions, source paths and line links using the existing extractor. |

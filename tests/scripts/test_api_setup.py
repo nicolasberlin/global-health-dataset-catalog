@@ -1,13 +1,13 @@
 """Local setup preserves private settings and requires no API access token."""
 
 import shutil
-from pathlib import Path
 
 import pytest
+from helpers.paths import PROJECT_ROOT
 
 from scripts.setup_api import SetupError, _read_values, initialize
 
-TEMPLATE = Path(__file__).resolve().parents[1] / ".env.api.example"
+TEMPLATE = PROJECT_ROOT / ".env.api.example"
 
 
 @pytest.fixture

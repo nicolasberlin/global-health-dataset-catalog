@@ -192,7 +192,7 @@ install an external maintenance scheduler or modify the deployed containers.
 
 ## Validation
 
-Run `.venv/bin/pytest tests/test_security.py tests/test_visitor_sessions.py tests/test_public_quotas.py`.
+Run `.venv/bin/pytest tests/api/test_security.py tests/api/test_visitor_sessions.py tests/api/test_public_quotas.py`.
 The HTTP tests cover cookie flags, reuse, independent visitors, expiration,
 forged credentials, mode isolation, Origin checks, and propagation of the owner
 into collector routes. Set `TEST_DATABASE_URL` to an isolated PostgreSQL test
@@ -202,8 +202,9 @@ IP/global budgets, whole-batch rollback, queue capacity across concurrent reques
 and retries that charge only once. External providers are stubbed; tests incur
 no LLM charges.
 
-`tests/api/test_api_cors.py` verifies configured browser origins and response
-headers. These HTTP-level checks do not execute a real browser. When connecting
+`tests/api/test_api_cors.py` verifies configured browser origins, and
+`tests/api/test_cors_headers.py` verifies exposed response headers. These
+HTTP-level checks do not execute a real browser. When connecting
 a browser client, verify actual cookie behavior over the intended HTTP or HTTPS
 origin, bootstrap reuse, expiration, foreign-origin rejection and explicit retry
 handling. Check the deployed Traefik routing, network isolation and forwarded
