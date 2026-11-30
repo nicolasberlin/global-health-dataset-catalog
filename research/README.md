@@ -1,7 +1,7 @@
 # Research reports and investigation tools
 
 This directory holds reports generated while using the API. Start with the
-[README quick start](../README.md#quick-start) to run your first search.
+[live quick-start example](../README.md#run-a-live-search-with-epfl-rcp) to run your first search.
 
 ```text
 research/

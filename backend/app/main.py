@@ -72,7 +72,7 @@ async def ready(request: Request) -> JSONResponse:
 
 def create_app(*, app_lifespan=lifespan) -> FastAPI:
     """Construct an independent core API; optional routes are registered by extensions."""
-    application = FastAPI(title="Global Health API", version="0.1.0", lifespan=app_lifespan)
+    application = FastAPI(title="Global Health API", version="0.2.0", lifespan=app_lifespan)
     application.add_middleware(ApplicationAvailabilityMiddleware)
     application.add_middleware(
         RequestBodyLimitMiddleware,

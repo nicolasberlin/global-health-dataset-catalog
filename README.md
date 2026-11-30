@@ -1,24 +1,46 @@
 # Global Health Dataset Catalog
 
-A FastAPI and PostgreSQL API for finding, classifying and cataloguing
-global health datasets.
-
-It searches the local catalogue first, uses external repositories when needed,
-and runs background classification and collection. It stores **metadata and
-links**, with bounded access checks rather than complete dataset downloads.
+Global Health Dataset Catalog helps researchers find datasets for global health
+studies and gives developers an API for integrating dataset discovery into other
+tools. The FastAPI service checks its PostgreSQL catalogue first, then searches
+external repositories when needed. It classifies candidates in the background and
+records their **metadata, source links and resource checks**.
 
 ## Quick start
 
-Run the Python API on your machine and PostgreSQL in Docker. No API access token,
-account, frontend or Node.js installation is required.
-
-Requirements: Python 3.11+, [uv](https://docs.astral.sh/uv/getting-started/installation/),
-Docker with Compose 2.3.0+, and credentials for all three configured EPFL RCP
-models. Model-provider credentials are separate from access to this API.
+On macOS or Linux, install Python 3.11+, [uv](https://docs.astral.sh/uv/getting-started/installation/)
+and Docker. Start Docker and clone the repository.
 
 ```sh
 git clone https://github.com/nicolasberlin/global-health-dataset-catalog.git
 cd global-health-dataset-catalog
+```
+
+### Run the simulated end-to-end test
+
+Run the `success` scenario from the repository root. It starts the local API and
+a disposable PostgreSQL 16 container, then submits `malaria` over HTTP. The
+scenario simulates responses from DataCite, the model service and a data
+repository with a sample CSV. It requires no credentials or application configuration.
+
+```sh
+uv run --locked --python 3.11 --extra dev pytest --confcutdir=tests/e2e \
+  'tests/e2e/test_search_workflow.py::test_search_end_to_end[success]'
+```
+
+Expect `1 passed`. The test verifies that the search finishes with outcome
+`results`, the catalogue contains exactly one record titled **Malaria surveillance
+dataset**, and its CSV is available. The test removes the container and its
+database when it finishes.
+See the [end-to-end test guide](tests/README.md#end-to-end-tests) for more scenarios.
+
+### Run a live search with EPFL RCP
+
+The Python API runs locally with PostgreSQL in Docker. This example requires
+Docker Compose 2.3.0+ and credentials for all three configured EPFL RCP models.
+The local API accepts requests without an API access token.
+
+```sh
 uv sync --locked --python 3.11
 uv run --locked python scripts/setup_api.py
 ```
@@ -26,7 +48,7 @@ uv run --locked python scripts/setup_api.py
 The helper generates a PostgreSQL password and a local client configuration.
 Rerunning it preserves existing files and secrets.
 
-On macOS or Linux, start Docker and run the search in your terminal.
+Run the search in your terminal.
 
 ```sh
 uv run --locked python scripts/api_client.py --query "pneumonia"
@@ -63,6 +85,37 @@ custom address. Connection settings live in `.env.api-client`: `API_BASE_URL`, `
 session/report paths are loaded automatically. See the
 [client guide](docs/api-integration.md#python-client-without-the-interface).
 
+## Data and external services
+
+- **Discovery.** When the API searches outside the catalogue, it sends the search
+  terms to the public DataCite API, which requires no key. DataCite publishes its
+  DOI metadata under CC0. The data linked by a record follow the original
+  repository's access conditions and license. Check the source record before
+  using or redistributing its data. [DataCite metadata policy](https://support.datacite.org/docs/harvesting-datacite-doi-metadata)
+- **Collection.** The collector reads repository metadata and can sample resources
+  to check access and file format. It saves descriptions, links and validation
+  results in PostgreSQL. Dataset files stay with their source repositories.
+  [Supported repository platforms](docs/reference/collection-connectors.md)
+- **Classification.** EPFL RCP hosts the models. It receives search terms and
+  candidate metadata for relevance checks and bounded excerpts of repository pages,
+  metadata and resource links for eligibility checks. For live searches, request
+  credentials for all three configured models through the RCP Portal, which is
+  accessible from the EPFL network or VPN. The simulated test uses included
+  fixtures. [EPFL RCP access](https://www.epfl.ch/research/facilities/rcp/ai-inference-as-a-service/)
+
+| Default hosted model | API key setting | Published weights license |
+| --- | --- | --- |
+| `deepseek-ai/DeepSeek-V4-Flash-0731` | `RCP_DEEPSEEK_API_KEY` | [MIT](https://huggingface.co/deepseek-ai/DeepSeek-V4-Flash-0731#license) |
+| `EPFLiGHT/Gemma-3-27B-MeditronFO` | `RCP_GEMMA_MEDITRON_API_KEY` | [Gemma terms](https://huggingface.co/EPFLiGHT/Gemma-3-27B-MeditronFO) |
+| `EPFLiGHT/Apertus-70B-MeditronFO` | `RCP_APERTUS_MEDITRON_API_KEY` | [Apache 2.0](https://huggingface.co/EPFLiGHT/Apertus-70B-MeditronFO) |
+
+The weights licenses listed above apply to the published models. Use of the
+hosted inference service is governed by EPFL RCP access and usage terms.
+
+Search terms are saved in PostgreSQL. Keep patient information, personal
+identifiers and confidential material out of queries. Keep credentials, clinical
+or restricted data, and private search reports out of Git. The client reports and
+session files are ignored by default. [Research reports](research/README.md)
 
 ## Access and deployment
 
@@ -124,6 +177,7 @@ you need to integrate, change or deploy it:
 | [Architecture](docs/technical-design-document.md) | Understand modules, persistence, collection and safety constraints |
 | [Python function index](docs/reference/python-function-index.md) | Find function and method signatures, with links to their source code |
 | [Deployment](docs/DEPLOYMENT.md) | Configure a server, proxy, database operations and maintenance |
+| [Changelog](CHANGELOG.md) | Review version history and compatibility changes |
 
 The optional [Search Lab](search_lab/README.md) has its own interface and private
 observations; it is independent of the API quick start. [Research files](research/README.md)
@@ -142,7 +196,6 @@ client do not depend on it. Search Lab remains versioned in `search_lab/`.
 backend/app/       FastAPI application, SQL storage and background workers
   api/             HTTP routes, request/response models and presentation
   auth/            Local access and anonymous public sessions
-  search/          Search conclusions derived from saved progress
   policies/        Shared quota and retry rules
   workers/         Background execution and persistence bridges
   db/              Catalogue, search, classification, collection and execution storage
@@ -166,17 +219,39 @@ research/          Private generated API reports and diagnostic-reading guide
 search_lab/        Optional laboratory with its own small interface and local data
 ```
 
-## Current limits
+## Intended use and limitations
 
+Use the catalogue to shortlist datasets and inspect their source records before
+using them in research. Verify provenance, scientific suitability and permissions
+at the source. Keep the catalogue out of patient-specific diagnosis, triage and
+treatment decisions.
+
+- Coverage depends on DataCite indexing and repository metadata. Relevant datasets
+  can be missed, and automated classifications can be wrong.
+- Resource checks sample files and record availability at the time of the check.
+  They cannot establish data quality, the absence of sensitive data or permission
+  to reuse the resource.
 - Run one API process and one instance per application database schema.
-- Model decisions and sampled resource checks do not guarantee scientific
-  quality, publisher authority, licensing compliance or complete data access.
 - This is an actively developed project. Automated tests simulate external
-  providers; they do not certify live provider availability or production capacity.
+  providers. Live provider availability and production capacity require separate
+  validation.
 
 The [validation guide](docs/ONBOARDING.md#validation) explains local checks and
 the [GitHub workflow](.github/workflows/ci.yml) defines automated checks.
 
+## Citation
+
+To cite this software, use [CITATION.cff](CITATION.cff) and include the release
+tag or commit SHA you ran. Cite any datasets you use through their source records.
+
+## Maintainer and support
+
+The repository is maintained by [Nicolas Andreas Berlin](https://github.com/nicolasberlin).
+Use [GitHub Issues](https://github.com/nicolasberlin/global-health-dataset-catalog/issues)
+for questions, bug reports and feature requests. For bugs, include the commit SHA
+and steps to reproduce the problem. Keep credentials and private search reports
+out of public issues.
+
 ## License
 
-[Apache License 2.0](LICENSE).
+The project code and documentation are released under the [Apache License 2.0](LICENSE).

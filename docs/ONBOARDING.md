@@ -2,9 +2,10 @@
 
 Use this guide to change the Python API or collector. The optional
 [Search Lab](../search_lab/README.md) has its own interface and setup.
-To try the API without installing development tools, follow the
-[README quick start](../README.md#quick-start). HTTP contracts belong in the
-[API guide](api-integration.md); infrastructure settings belong in
+To try the API without installing development tools, run the
+[live quick-start example](../README.md#run-a-live-search-with-epfl-rcp).
+HTTP contracts belong in the [API guide](api-integration.md).
+Infrastructure settings belong in
 [deployment](DEPLOYMENT.md).
 
 ## Start locally
@@ -54,7 +55,7 @@ versions, so they are not duplicated in this guide. Normal Python installs use
 
 ### Local environment and startup
 
-Use the same setup as the [README quick start](../README.md#quick-start):
+Use the same setup as the [live quick-start example](../README.md#run-a-live-search-with-epfl-rcp).
 
 ```sh
 uv run --locked python scripts/setup_api.py

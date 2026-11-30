@@ -20,10 +20,11 @@ uses the core API independently.
 
 ## Run API + PostgreSQL
 
-Follow the [README quick start](../README.md#quick-start) to prepare the private
-configuration, start the native Python API and Docker PostgreSQL, and submit your first
-search. It also covers stopping, resuming and troubleshooting. This guide is for
-integrating a client once the API is running.
+Follow the [live quick-start example](../README.md#run-a-live-search-with-epfl-rcp)
+to prepare the private configuration, start the native Python API and Docker
+PostgreSQL, and submit your first search. The quick start also covers stopping,
+resuming and troubleshooting. This guide is for integrating a client once the API
+is running.
 
 The standalone Compose project uses its own persistent database volume; it does
 not import an existing catalogue. To use another PostgreSQL installation, see
@@ -165,8 +166,8 @@ OpenAPI describes no required credentials locally and the active cookie publicly
 ### Python client without the interface
 
 `scripts/api_client.py` launches real searches, using only the Python standard
-library (Python 3.11+). After the [README quick start](../README.md#quick-start),
-the client is configured for the local API. Its entire command interface is:
+library (Python 3.11+). The [live quick-start example](../README.md#run-a-live-search-with-epfl-rcp)
+configures the client for the local API. The following commands cover its CLI.
 
 ```sh
 python3 scripts/api_client.py --query "malaria mortality in East Africa"
