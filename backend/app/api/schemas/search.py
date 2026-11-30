@@ -85,9 +85,7 @@ class RepositoryCandidateView(BaseModel):
             raise ValueError("metadata must be JSON-safe") from exception
 
         if len(encoded_metadata) > MAX_REPOSITORY_METADATA_BYTES:
-            raise ValueError(
-                f"metadata must not exceed {MAX_REPOSITORY_METADATA_BYTES} bytes"
-            )
+            raise ValueError(f"metadata must not exceed {MAX_REPOSITORY_METADATA_BYTES} bytes")
         return value
 
 

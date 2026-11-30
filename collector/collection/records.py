@@ -47,4 +47,3 @@ class NormalizedRecord:
     doi: str = ""
     resources: tuple[DistributionCandidate, ...] = ()
     parent_persistent_id: str = ""
-

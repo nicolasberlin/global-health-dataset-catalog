@@ -104,8 +104,7 @@ class RepositoryClassificationVote:
 class RepositoryResultClassifier(Protocol):
     """Interface implemented by repository-result classifiers."""
 
-    def classify(self, page: PageSnapshot) -> RepositoryClassification:
-        ...
+    def classify(self, page: PageSnapshot) -> RepositoryClassification: ...
 
 
 def _validate_relevance_label(value: object) -> None:
@@ -117,9 +116,7 @@ def _normalized_missing_information(
     relevance_label: RepositoryRelevanceLabel,
     values: list[str],
 ) -> list[str]:
-    normalized_values = list(
-        dict.fromkeys(value.strip() for value in values if value.strip())
-    )
+    normalized_values = list(dict.fromkeys(value.strip() for value in values if value.strip()))
     if relevance_label == "insufficient_information":
         if not normalized_values:
             raise ValueError(

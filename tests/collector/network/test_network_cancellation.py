@@ -11,13 +11,28 @@ from collector.network import fetch
 
 def test_cancellation_after_connect_closes_socket(monkeypatch):
     connection = Mock()
-    monkeypatch.setattr(fetch.socket, "getaddrinfo", Mock(return_value=[
-        (socket.AF_INET, socket.SOCK_STREAM, socket.IPPROTO_TCP, "", ("8.8.8.8", 443)),
-    ]))
+    monkeypatch.setattr(
+        fetch.socket,
+        "getaddrinfo",
+        Mock(
+            return_value=[
+                (socket.AF_INET, socket.SOCK_STREAM, socket.IPPROTO_TCP, "", ("8.8.8.8", 443)),
+            ]
+        ),
+    )
     monkeypatch.setattr(fetch.socket, "socket", Mock(return_value=connection))
-    monkeypatch.setattr(fetch, "check_request_budget", Mock(side_effect=[
-        None, None, None, ExecutionStopped(),
-    ]))
+    monkeypatch.setattr(
+        fetch,
+        "check_request_budget",
+        Mock(
+            side_effect=[
+                None,
+                None,
+                None,
+                ExecutionStopped(),
+            ]
+        ),
+    )
     with pytest.raises(ExecutionStopped):
         fetch._connect_public("example.org", 443, 1)
     connection.close.assert_called_once()

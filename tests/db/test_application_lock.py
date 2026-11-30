@@ -37,7 +37,7 @@ async def test_released_lock_is_detected_and_never_reacquired(database):
 
 
 async def test_background_monitor_detects_loss_without_a_request_probe(database):
-    async with locking.application_lock(probe_interval=.01) as owner:
+    async with locking.application_lock(probe_interval=0.01) as owner:
         await owner.connection.execute("SELECT pg_advisory_unlock(%s)", (owner.key,))
         await asyncio.wait_for(owner.lost.wait(), 1)
         assert not owner.healthy
@@ -85,7 +85,8 @@ async def test_lock_connection_is_dedicated_and_does_not_exhaust_single_slot_poo
 async def test_lock_probe_timeout_closes_session_and_marks_unavailable(monkeypatch):
     connection = Mock(closed=False)
     connection.close = AsyncMock()
-    owner = locking.ApplicationOwnership(connection, 123, probe_timeout=.01)
+    owner = locking.ApplicationOwnership(connection, 123, probe_timeout=0.01)
+
     async def pending():
         await asyncio.Event().wait()
 
@@ -94,7 +95,7 @@ async def test_lock_probe_timeout_closes_session_and_marks_unavailable(monkeypat
 
     monkeypatch.setattr(locking, "_fetchone", query)
     with pytest.raises(locking.ApplicationLockLost):
-        await asyncio.wait_for(owner.check(), .2)
+        await asyncio.wait_for(owner.check(), 0.2)
     assert owner.lost.is_set() and not owner.healthy
     assert connection.close.await_count >= 1
 
@@ -135,7 +136,8 @@ async def test_activation_is_runtime_only_and_idempotent(database):
         assert owner.generation == generation
         async with _require_database_pool().connection() as connection:
             assert await _fetchone(connection, "SELECT * FROM application_ownership") == {
-                "singleton": True, "generation": generation,
+                "singleton": True,
+                "generation": generation,
             }
     # The explicit migration command also acquires this lock but never activates.
     async with locking.application_lock() as migration_owner:

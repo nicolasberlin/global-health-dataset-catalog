@@ -20,31 +20,14 @@ class Response(io.BytesIO):
         return self.final_url
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-@pytest.mark.parametrize("body", [
-    b'{"title":"\xff"}',
-    b'{"missing":}',
-    b'{"nested":' + b'[' * 2000 + b'0' + b']' * 2000 + b'}',
-])
+@pytest.mark.parametrize(
+    "body",
+    [
+        b'{"title":"\xff"}',
+        b'{"missing":}',
+        b'{"nested":' + b"[" * 2000 + b"0" + b"]" * 2000 + b"}",
+    ],
+)
 def test_malformed_or_deep_json_is_controlled_and_closes_response(monkeypatch, body):
     response = Response(body, "https://catalog.example/data.json")
     monkeypatch.setattr(

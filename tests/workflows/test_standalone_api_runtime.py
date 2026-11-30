@@ -159,7 +159,9 @@ async def wait_for_completion(client, progress_url):
 
 async def submit(client, key="runtime-first"):
     response = await client.post(
-        "/collector/searches", json={"query": "malaria"}, headers={"Idempotency-Key": key},
+        "/collector/searches",
+        json={"query": "malaria"},
+        headers={"Idempotency-Key": key},
     )
     assert response.status_code == 202, response.text
     assert response.headers["Location"] == response.json()["progress_url"]
@@ -180,9 +182,14 @@ async def run_standalone_client(server, output, *arguments, expected_returncode=
     result = await asyncio.to_thread(
         subprocess.run,
         [
-            sys.executable, "-c", entrypoint,
-            str(server.client_env), str(output), str(server.directory / "alice.cookies"),
-            str(server.directory / "pending-search.json"), *arguments,
+            sys.executable,
+            "-c",
+            entrypoint,
+            str(server.client_env),
+            str(output),
+            str(server.directory / "alice.cookies"),
+            str(server.directory / "pending-search.json"),
+            *arguments,
         ],
         env={"PATH": os.environ.get("PATH", "")},
         cwd=ROOT,
@@ -203,8 +210,13 @@ async def test_real_server_collects_without_client_then_restores_after_restart(d
     await server.start()
     try:
         accepted = await run_standalone_client(
-            server, tmp_path / "accepted.json", "--query", "malaria",
-            "--timeout", "0.03", expected_returncode=1,
+            server,
+            tmp_path / "accepted.json",
+            "--query",
+            "malaria",
+            "--timeout",
+            "0.03",
+            expected_returncode=1,
         )
         assert accepted["command_state"] == "acknowledged"
         command = accepted["command"]
@@ -213,6 +225,7 @@ async def test_real_server_collects_without_client_then_restores_after_restart(d
             await asyncio.sleep(0.05)
         assert Path(str(gate) + ".started").exists(), server.log_path.read_text()
         gate.unlink()
+
         # No browser or HTTP client drives the three worker stages.
         async def persisted_result():
             async with _require_database_pool().connection() as connection:
@@ -233,9 +246,12 @@ async def test_real_server_collects_without_client_then_restores_after_restart(d
             job = candidate["automatic_collection"]["job"]
             assert job["classification_progress"]["succeeded"] == 3
             assert job["saved_count"] == 1
-            datasets = (await client.get(
-                "/collector/collected-datasets/by-id", params={"ids": completed["dataset_ids"]},
-            )).json()["items"]
+            datasets = (
+                await client.get(
+                    "/collector/collected-datasets/by-id",
+                    params={"ids": completed["dataset_ids"]},
+                )
+            ).json()["items"]
             assert datasets[0]["validation_results"][0]["status"] == "available"
             assert datasets[0]["distributions"][0]["url"].endswith("/malaria.csv")
             trace_response = await client.get(
@@ -248,7 +264,9 @@ async def test_real_server_collects_without_client_then_restores_after_restart(d
         await server.stop()
         await server.start()
         report = await run_standalone_client(
-            server, tmp_path / "restored.json", "--latest",
+            server,
+            tmp_path / "restored.json",
+            "--latest",
         )
         assert report["progress"]["dataset_ids"] == completed["dataset_ids"]
         assert len(report["datasets"]) == 1
@@ -260,7 +278,8 @@ async def test_real_server_collects_without_client_then_restores_after_restart(d
             restored = await wait_for_completion(client, command["progress_url"])
             assert restored["dataset_ids"] == completed["dataset_ids"]
             replay = await client.post(
-                "/collector/searches", json={"query": "malaria"},
+                "/collector/searches",
+                json={"query": "malaria"},
                 headers={"Idempotency-Key": accepted["idempotency_key"]},
             )
             assert replay.status_code == 200

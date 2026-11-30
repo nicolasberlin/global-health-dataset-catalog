@@ -36,12 +36,13 @@ class ConnectorRegistry:
 
 
 def default_registry(config: CollectorConfig) -> ConnectorRegistry:
-    return ConnectorRegistry((
-        DataverseConnector(config.dataverse_hosts),
-        ZenodoConnector(config.zenodo_hosts),
-        FigshareConnector(config.figshare_hosts),
-        DryadConnector(),
-        InvenioRDMConnector(config.inveniordm_hosts),
-        DSpaceConnector(config.dspace_api_bases),
-    ))
-
+    return ConnectorRegistry(
+        (
+            DataverseConnector(config.dataverse_hosts),
+            ZenodoConnector(config.zenodo_hosts),
+            FigshareConnector(config.figshare_hosts),
+            DryadConnector(),
+            InvenioRDMConnector(config.inveniordm_hosts),
+            DSpaceConnector(config.dspace_api_bases),
+        )
+    )

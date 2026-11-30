@@ -63,7 +63,9 @@ async def test_shared_job_reservation_serializes_two_owners_on_separate_connecti
     candidate_url = f"https://repository.example.org/datasets/concurrent-{uuid.uuid4().hex}"
     for owner in ("alice", "bob"):
         _, candidate = await _create_repository_candidate(
-            database, owner_id=owner, url=candidate_url,
+            database,
+            owner_id=owner,
+            url=candidate_url,
         )
         await _accept_repository_candidate(database, candidate["id"], owner)
         candidates.append((candidate["id"], owner))
@@ -77,9 +79,12 @@ async def test_shared_job_reservation_serializes_two_owners_on_separate_connecti
                     "SELECT pg_advisory_xact_lock(hashtextextended(%s, 0))",
                     (candidate_url,),
                 )
-                tasks = [asyncio.create_task(
-                    database.reserve_repository_candidate_collection_job(candidate_id, owner),
-                ) for candidate_id, owner in candidates]
+                tasks = [
+                    asyncio.create_task(
+                        database.reserve_repository_candidate_collection_job(candidate_id, owner),
+                    )
+                    for candidate_id, owner in candidates
+                ]
 
                 async def wait_for_both_reservations():
                     while True:
@@ -208,14 +213,10 @@ async def test_automatic_collection_reservation_reuses_active_job_and_saved_resu
         )
     )
     first = next(reservation for reservation in reservations if reservation.created)
-    duplicate_pending = next(
-        reservation for reservation in reservations if not reservation.created
-    )
+    duplicate_pending = next(reservation for reservation in reservations if not reservation.created)
 
     assert sum(reservation.created for reservation in reservations) == 1
-    assert {reservation.job["id"] for reservation in reservations} == {
-        first.job["id"]
-    }
+    assert {reservation.job["id"] for reservation in reservations} == {first.job["id"]}
     assert first.created is True
     assert first.already_collected is False
     assert first.job is not None
@@ -302,9 +303,7 @@ async def test_repository_collection_deduplicates_url_across_searches(database):
     )
 
     assert sum(reservation.created for reservation in reservations) == 1
-    assert {reservation.job["id"] for reservation in reservations} == {
-        reservations[0].job["id"]
-    }
+    assert {reservation.job["id"] for reservation in reservations} == {reservations[0].job["id"]}
 
 
 async def test_restart_preserves_pending_and_fails_only_running_jobs(database):
@@ -377,13 +376,9 @@ async def test_automatic_collection_reservation_retries_after_terminal_job(
     )
     assert len(attempts) == 2
     assert attempts[0]["id"] == first_job_id
-    assert attempts[0]["status"] == (
-        "done" if terminal_state == "empty" else "error"
-    )
+    assert attempts[0]["status"] == ("done" if terminal_state == "empty" else "error")
     assert attempts[0]["saved_count"] == 0
-    assert attempts[0]["error"] == (
-        "" if terminal_state == "empty" else "network failure"
-    )
+    assert attempts[0]["error"] == ("" if terminal_state == "empty" else "network failure")
     assert attempts[1]["id"] == retry.job["id"]
     assert attempts[1]["status"] == "pending"
 
@@ -497,9 +492,7 @@ async def test_complete_collection_job_uses_source_url_from_job(database):
     )
 
     collected = (await stored_datasets(database))[0]
-    observations = await database.list_dataset_discovery_observations(
-        collected.database_id
-    )
+    observations = await database.list_dataset_discovery_observations(collected.database_id)
     assert completed["status"] == "done"
     assert collected.source_url == source_url
     assert observations[0]["source_url"] == source_url

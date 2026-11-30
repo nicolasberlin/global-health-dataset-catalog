@@ -15,16 +15,19 @@ from psycopg.errors import LockNotAvailable, QueryCanceled
 pytestmark = pytest.mark.anyio
 
 
-@pytest.mark.parametrize("name,value", [
-    ("DATABASE_STATEMENT_TIMEOUT_MS", "0"),
-    ("DATABASE_STATEMENT_TIMEOUT_MS", "999"),
-    ("DATABASE_STATEMENT_TIMEOUT_MS", "300001"),
-    ("DATABASE_STATEMENT_TIMEOUT_MS", "1.5"),
-    ("DATABASE_STATEMENT_TIMEOUT_MS", "invalid"),
-    ("DATABASE_LOCK_TIMEOUT_MS", "99"),
-    ("DATABASE_LOCK_TIMEOUT_MS", "30001"),
-    ("DATABASE_LOCK_TIMEOUT_MS", ""),
-])
+@pytest.mark.parametrize(
+    "name,value",
+    [
+        ("DATABASE_STATEMENT_TIMEOUT_MS", "0"),
+        ("DATABASE_STATEMENT_TIMEOUT_MS", "999"),
+        ("DATABASE_STATEMENT_TIMEOUT_MS", "300001"),
+        ("DATABASE_STATEMENT_TIMEOUT_MS", "1.5"),
+        ("DATABASE_STATEMENT_TIMEOUT_MS", "invalid"),
+        ("DATABASE_LOCK_TIMEOUT_MS", "99"),
+        ("DATABASE_LOCK_TIMEOUT_MS", "30001"),
+        ("DATABASE_LOCK_TIMEOUT_MS", ""),
+    ],
+)
 async def test_invalid_database_timeouts_fail_configuration(monkeypatch, name, value):
     monkeypatch.setenv(name, value)
     with pytest.raises(ValueError, match=name):
@@ -49,11 +52,14 @@ async def configured_pool(database, monkeypatch, *, statement="2000", lock="200"
 
 
 async def settings(connection):
-    return await db_connection._fetchone(connection, """
+    return await db_connection._fetchone(
+        connection,
+        """
         SELECT current_setting('statement_timeout') AS statement,
                current_setting('lock_timeout') AS lock,
                current_schema() AS schema, pg_backend_pid() AS pid
-    """)
+    """,
+    )
 
 
 async def test_pool_configures_deadlines_without_overriding_schema_options(database, monkeypatch):
@@ -72,7 +78,8 @@ async def test_pool_configures_deadlines_without_overriding_schema_options(datab
 
 
 async def test_migration_deadlines_are_local_and_runtime_generation_starts_empty(
-    database, monkeypatch,
+    database,
+    monkeypatch,
 ):
     pool = await configured_pool(database, monkeypatch)
     actual_migration = db_schema._migration_for_version
@@ -82,6 +89,7 @@ async def test_migration_deadlines_are_local_and_runtime_generation_starts_empty
         async def migration(connection):
             observed.append(await settings(connection))
             await actual_migration(version)(connection)
+
         return migration
 
     monkeypatch.setattr(db_schema, "_migration_for_version", migration_for_version)
@@ -91,9 +99,13 @@ async def test_migration_deadlines_are_local_and_runtime_generation_starts_empty
     async with pool.connection() as connection:
         restored = await settings(connection)
         assert restored["statement"] == "2s" and restored["lock"] == "200ms"
-        assert await db_connection._fetchone(
-            connection, "SELECT * FROM application_ownership",
-        ) is None
+        assert (
+            await db_connection._fetchone(
+                connection,
+                "SELECT * FROM application_ownership",
+            )
+            is None
+        )
         await connection.execute("DROP TABLE application_ownership")
     with pytest.raises(RuntimeError, match="application_ownership"):
         await database.validate_database_schema()

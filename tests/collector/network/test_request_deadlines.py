@@ -58,7 +58,7 @@ class FragmentedBody(io.RawIOBase):
             return 0
         self.clock[0] += delay
         assert len(data) <= len(target)
-        target[:len(data)] = data
+        target[: len(data)] = data
         return len(data)
 
 
@@ -91,16 +91,22 @@ class ClockedSocket:
 
 def install_sockets(monkeypatch, connections):
     values = iter(connections)
-    monkeypatch.setattr("collector.network.fetch.socket.getaddrinfo", lambda host, port, *a, **kw: [
-        (socket.AF_INET, socket.SOCK_STREAM, socket.IPPROTO_TCP, "", ("93.184.216.34", port)),
-    ])
+    monkeypatch.setattr(
+        "collector.network.fetch.socket.getaddrinfo",
+        lambda host, port, *a, **kw: [
+            (socket.AF_INET, socket.SOCK_STREAM, socket.IPPROTO_TCP, "", ("93.184.216.34", port)),
+        ],
+    )
     monkeypatch.setattr("collector.network.fetch.socket.socket", lambda *args: next(values))
 
 
 @pytest.mark.parametrize("phase", ["status", "headers", "body", "chunk_headers"])
 @pytest.mark.parametrize("collection_seconds", [None, 3])
 def test_absolute_deadline_bounds_every_http_read_without_inactivity_timeout(
-    monkeypatch, clock, phase, collection_seconds,
+    monkeypatch,
+    clock,
+    phase,
+    collection_seconds,
 ):
     prefixes = {
         "status": b"",
@@ -111,7 +117,8 @@ def test_absolute_deadline_bounds_every_http_read_without_inactivity_timeout(
     # Each byte arrives before the original socket timeout, but the exchange
     # must still end at the one absolute deadline.
     stream = FragmentedBody(
-        clock, ([(0, prefixes[phase])] if prefixes[phase] else []) + [(1, b"x")] * 20,
+        clock,
+        ([(0, prefixes[phase])] if prefixes[phase] else []) + [(1, b"x")] * 20,
     )
     connection = ClockedSocket(stream)
     install_sockets(monkeypatch, [connection])
@@ -134,11 +141,15 @@ def test_absolute_deadline_bounds_every_http_read_without_inactivity_timeout(
     assert stream.closed and connection.closed
 
 
-@pytest.mark.parametrize("prefix", [
-    b"", b"HTTP/1.1 200 OK\r\n",
-    b"HTTP/1.1 200 OK\r\nContent-Length: 100\r\n\r\n",
-    b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n",
-])
+@pytest.mark.parametrize(
+    "prefix",
+    [
+        b"",
+        b"HTTP/1.1 200 OK\r\n",
+        b"HTTP/1.1 200 OK\r\nContent-Length: 100\r\n\r\n",
+        b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n",
+    ],
+)
 def test_real_socket_trickle_is_stopped_at_the_absolute_deadline(monkeypatch, prefix):
     client, server = socket.socketpair()
     server.settimeout(1)
@@ -175,12 +186,22 @@ def test_real_socket_trickle_is_stopped_at_the_absolute_deadline(monkeypatch, pr
 
 
 def test_redirects_share_one_request_deadline(monkeypatch, clock):
-    first = ClockedSocket(FragmentedBody(clock, [
-        (3, b"HTTP/1.1 302 Found\r\nLocation: /second\r\nContent-Length: 0\r\n\r\n"),
-    ]))
-    second = ClockedSocket(FragmentedBody(clock, [
-        (3, b"HTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\n"),
-    ]))
+    first = ClockedSocket(
+        FragmentedBody(
+            clock,
+            [
+                (3, b"HTTP/1.1 302 Found\r\nLocation: /second\r\nContent-Length: 0\r\n\r\n"),
+            ],
+        )
+    )
+    second = ClockedSocket(
+        FragmentedBody(
+            clock,
+            [
+                (3, b"HTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\n"),
+            ],
+        )
+    )
     install_sockets(monkeypatch, [first, second])
     with pytest.raises((URLError, TimeoutError)):
         open_public_http_url(Request("http://public.example/start"), timeout=5)
@@ -220,11 +241,16 @@ def test_cancellation_during_headers_closes_the_socket(monkeypatch, clock):
 def llm_client():
     return HTTPJSONLLMClient(
         provider=LLMProviderConfig(
-            name="Test", endpoint_url="http://provider.example/classify",
-            api_key_env_var="TEST_UNUSED_KEY", model_env_var="TEST_UNUSED_MODEL",
-            default_model="test", request_body_builder=lambda payload, model: payload,
+            name="Test",
+            endpoint_url="http://provider.example/classify",
+            api_key_env_var="TEST_UNUSED_KEY",
+            model_env_var="TEST_UNUSED_MODEL",
+            default_model="test",
+            request_body_builder=lambda payload, model: payload,
             response_text_extractor=lambda body: body["text"],
-        ), api_key="synthetic-test-token", timeout_seconds=5,
+        ),
+        api_key="synthetic-test-token",
+        timeout_seconds=5,
     )
 
 
@@ -242,14 +268,18 @@ def test_default_llm_transport_also_bounds_slow_headers(monkeypatch, clock):
 @pytest.mark.parametrize("status", [301, 302, 303, 307, 308])
 @pytest.mark.parametrize("expired", [False, True])
 def test_browser_control_redirect_never_forwards_token_and_always_closes(
-    monkeypatch, clock, status, expired,
+    monkeypatch,
+    clock,
+    status,
+    expired,
 ):
     requests, bodies = [], []
 
     class RedirectingTransport(HTTPHandler):
         def http_open(self, request):
-            requests.append((request.full_url, request.get_method(),
-                             request.get_header("Authorization")))
+            requests.append(
+                (request.full_url, request.get_method(), request.get_header("Authorization"))
+            )
             headers = Message()
             headers["Location"] = "http://unrelated.example/steal"
             response = addinfourl(io.BytesIO(b"redirect"), headers, request.full_url, status)
@@ -259,8 +289,10 @@ def test_browser_control_redirect_never_forwards_token_and_always_closes(
                 clock[0] += 5
             return response
 
-    monkeypatch.setattr("collector.collection.browser.build_opener",
-                        lambda *handlers: build_opener(RedirectingTransport(), *handlers))
+    monkeypatch.setattr(
+        "collector.collection.browser.build_opener",
+        lambda *handlers: build_opener(RedirectingTransport(), *handlers),
+    )
     session = BrowserSession("http://renderer.example", "synthetic-test-token", DEFAULT_CONFIG)
     expected = CollectionBudgetExceeded if expired else CollectionTransportError
     with collection_budget(seconds=5), pytest.raises(expected):
@@ -316,11 +348,17 @@ def test_browser_cleanup_remains_bounded_after_owner_expiry_and_cancellation(mon
     assert calls == ["http://renderer.example/close"] and session.session_id is None
 
 
-@pytest.mark.parametrize("module,call", [
-    ("collector.network.fetch", lambda: fetch_public_html("https://public.example/")),
-    ("collector.network.json", lambda: fetch_json_url("https://public.example/")),
-    ("collector.collection.connectors.http", lambda: fetch_record_json("https://public.example/")),
-])
+@pytest.mark.parametrize(
+    "module,call",
+    [
+        ("collector.network.fetch", lambda: fetch_public_html("https://public.example/")),
+        ("collector.network.json", lambda: fetch_json_url("https://public.example/")),
+        (
+            "collector.collection.connectors.http",
+            lambda: fetch_record_json("https://public.example/"),
+        ),
+    ],
+)
 @pytest.mark.parametrize("expired", [False, True])
 def test_http_error_closes_even_when_budget_check_raises(monkeypatch, clock, module, call, expired):
     body = io.BytesIO(b"provider error")
@@ -342,34 +380,46 @@ def test_deep_remote_json_is_a_controlled_failure(monkeypatch, transport):
     levels = sys.getrecursionlimit() + 100
     body = Response(("[" * levels + "0" + "]" * levels).encode())
     if transport == "browser":
+
         class Renderer:
             def open(self, *args, **kwargs):
                 return body
 
         monkeypatch.setattr("collector.collection.browser.build_opener", lambda *a: Renderer())
+
         def call():
             return BrowserSession("http://renderer", "synthetic", DEFAULT_CONFIG).request(
-                "/render", {"url": "https://dataverse.harvard.edu/"},
+                "/render",
+                {"url": "https://dataverse.harvard.edu/"},
             )
+
         expected = CollectionResponseError
     else:
-        module = "collector.collection.connectors.http" if transport == "metadata" else (
-            "collector.network.json"
+        module = (
+            "collector.collection.connectors.http"
+            if transport == "metadata"
+            else ("collector.network.json")
         )
         monkeypatch.setattr(module + ".open_public_http_url", lambda *a, **k: body)
+
         def call():
             return (fetch_record_json if transport == "metadata" else fetch_json_url)(
                 "https://public.example/",
             )
+
         expected = CollectionResponseError if transport == "metadata" else ValueError
     with pytest.raises(expected):
         call()
     assert body.closed
 
 
-@pytest.mark.parametrize("content_type", [
-    "text/html; charset=x-not-an-encoding", "text/xml; charset=base64_codec",
-])
+@pytest.mark.parametrize(
+    "content_type",
+    [
+        "text/html; charset=x-not-an-encoding",
+        "text/xml; charset=base64_codec",
+    ],
+)
 def test_unknown_or_non_text_encoding_is_a_controlled_failure(content_type):
     with pytest.raises(ValueError, match="text encoding is invalid"):
         decode_text_body(b"example", content_type)

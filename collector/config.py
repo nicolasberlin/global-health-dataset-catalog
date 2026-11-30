@@ -21,7 +21,9 @@ class CollectorConfig:
     zenodo_hosts: tuple[str, ...] = ("zenodo.org",)
     figshare_hosts: tuple[str, ...] = ("figshare.com", "springernature.figshare.com")
     inveniordm_hosts: tuple[str, ...] = (
-        "researchdata.tuwien.ac.at", "data.caltech.edu", "repository.cern",
+        "researchdata.tuwien.ac.at",
+        "data.caltech.edu",
+        "repository.cern",
     )
     dspace_api_bases: tuple[tuple[str, str], ...] = (
         ("demo.dspace.org", "https://demo.dspace.org/server/api"),
@@ -31,13 +33,17 @@ class CollectorConfig:
 
     def __post_init__(self):
         validate_collection_budget_seconds(self.collection_max_duration_seconds)
-        if (not math.isfinite(self.record_request_timeout_seconds)
-                or not 1 <= self.record_request_timeout_seconds <= 120):
+        if (
+            not math.isfinite(self.record_request_timeout_seconds)
+            or not 1 <= self.record_request_timeout_seconds <= 120
+        ):
             raise ValueError("Record request timeout must be between 1 and 120 seconds.")
         if type(self.record_max_attempts) is not int or not 1 <= self.record_max_attempts <= 3:
             raise ValueError("Record maximum attempts must be between 1 and 3.")
-        if (not math.isfinite(self.record_retry_max_wait_seconds)
-                or not 0 <= self.record_retry_max_wait_seconds <= 60):
+        if (
+            not math.isfinite(self.record_retry_max_wait_seconds)
+            or not 0 <= self.record_retry_max_wait_seconds <= 60
+        ):
             raise ValueError("Record retry wait must be between 0 and 60 seconds.")
 
 
@@ -77,13 +83,19 @@ def configured_repository_connectors() -> dict:
         ("inveniordm_hosts", "COLLECTION_INVENIORDM_HOSTS"),
     ):
         result[field] = tuple(
-            host.strip() for host in os.getenv(
-                variable, ",".join(getattr(DEFAULT_CONFIG, field)),
-            ).split(",") if host.strip()
+            host.strip()
+            for host in os.getenv(
+                variable,
+                ",".join(getattr(DEFAULT_CONFIG, field)),
+            ).split(",")
+            if host.strip()
         )
-    bases = json.loads(os.getenv(
-        "COLLECTION_DSPACE_API_BASES", json.dumps(dict(DEFAULT_CONFIG.dspace_api_bases)),
-    ))
+    bases = json.loads(
+        os.getenv(
+            "COLLECTION_DSPACE_API_BASES",
+            json.dumps(dict(DEFAULT_CONFIG.dspace_api_bases)),
+        )
+    )
     if not isinstance(bases, dict) or any(
         not isinstance(host, str) or not isinstance(base, str) for host, base in bases.items()
     ):

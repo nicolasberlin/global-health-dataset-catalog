@@ -43,7 +43,8 @@ def test_collection_tries_next_distribution_after_error_body_timeout(monkeypatch
             return PageClassification(accepted=True)
 
     monkeypatch.setattr(
-        "collector.collection.validation.distributions.open_public_http_url", request,
+        "collector.collection.validation.distributions.open_public_http_url",
+        request,
     )
     result = collect_record_page(
         ResolvedPage(
@@ -57,8 +58,12 @@ def test_collection_tries_next_distribution_after_error_body_timeout(monkeypatch
         ),
         classifier=Classifier(),
     )
-    assert requests == [(DATA_URL, "HEAD"), (DATA_URL, "GET"),
-                        (alternative_url, "HEAD"), (alternative_url, "GET")]
+    assert requests == [
+        (DATA_URL, "HEAD"),
+        (DATA_URL, "GET"),
+        (alternative_url, "HEAD"),
+        (alternative_url, "GET"),
+    ]
     assert len(result.datasets) == 1
     assert result.datasets[0].distributions[0].url == alternative_url
     assert result.report.validation_failures[0].status == "unconfirmed"

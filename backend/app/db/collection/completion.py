@@ -22,7 +22,8 @@ from collector.models import CollectionReport, CollectionResult
 async def complete_collection_job(
     job_id: int,
     collection_result: CollectionResult,
-    *, expected_updated_at: datetime | None = None,
+    *,
+    expected_updated_at: datetime | None = None,
 ) -> dict[str, object] | None:
     """Save all collected datasets and mark their running job done atomically.
 

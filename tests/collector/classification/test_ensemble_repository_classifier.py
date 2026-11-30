@@ -17,15 +17,11 @@ def test_repository_ensemble_accepts_by_majority():
             ("llm_a", _StaticClassifier(_classification("relevant", "clear match"))),
             (
                 "llm_b",
-                _StaticClassifier(
-                    _classification("somewhat_relevant", "partial match")
-                ),
+                _StaticClassifier(_classification("somewhat_relevant", "partial match")),
             ),
             (
                 "llm_c",
-                _StaticClassifier(
-                    _classification("not_relevant", "different topic")
-                ),
+                _StaticClassifier(_classification("not_relevant", "different topic")),
             ),
         ]
     )

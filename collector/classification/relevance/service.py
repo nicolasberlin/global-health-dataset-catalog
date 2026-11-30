@@ -49,9 +49,7 @@ def _repository_result_page(result: RepositorySearchResult) -> PageSnapshot:
         dataset_url=_metadata_text(metadata["Dataset URL"], fallback=result.url),
         diseases=_metadata_items(metadata["Disease(s)"]),
         size_of_dataset=_metadata_text(metadata["Size of dataset"]),
-        demographic_information=_metadata_items(
-            metadata["Demographic information"]
-        ),
+        demographic_information=_metadata_items(metadata["Demographic information"]),
         sharing_license=_metadata_text(metadata["Sharing license"]),
         modality_of_data=_metadata_items(metadata["Modality of data"]),
         description_of_dataset=description,

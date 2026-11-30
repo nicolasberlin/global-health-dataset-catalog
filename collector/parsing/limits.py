@@ -53,8 +53,11 @@ def json_objects(value: object, limits: ExtractionLimits = DEFAULT_EXTRACTION_LI
             children = item
         else:
             continue
-        enforce_limit(count + len(pending) + len(children), limits.max_json_ld_nodes,
-                      "JSON-LD node limit exceeded.")
+        enforce_limit(
+            count + len(pending) + len(children),
+            limits.max_json_ld_nodes,
+            "JSON-LD node limit exceeded.",
+        )
         pending.extend((child, depth + 1) for child in reversed(children))
 
 

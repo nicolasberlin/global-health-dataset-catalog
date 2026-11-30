@@ -29,9 +29,7 @@ class BaseLLMClassifier(Generic[ResultT], ABC):
         except PipelineFailure:
             raise
         except Exception as exception:
-            raise ClassificationError(
-                self.failure_message, code="processing_failed"
-            ) from exception
+            raise ClassificationError(self.failure_message, code="processing_failed") from exception
 
         # Parser errors keep their own diagnostics and are never wrapped as client failures.
         return self._parse_response(raw_classification)

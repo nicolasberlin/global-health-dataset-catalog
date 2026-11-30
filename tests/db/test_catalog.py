@@ -120,9 +120,7 @@ async def test_save_preserves_every_dataset_discovery_observation(database):
     )
 
     collected = (await stored_datasets(database))[0]
-    observations = await database.list_dataset_discovery_observations(
-        saved[0].database_id
-    )
+    observations = await database.list_dataset_discovery_observations(saved[0].database_id)
 
     assert collected.source_url == "https://www.who.int/data/"
     assert collected.discovery_method == "sitemap"
@@ -211,9 +209,7 @@ async def test_save_links_dataset_discovery_observation_to_collection_job(databa
         collection_job_id=int(job["id"]),
     )
 
-    observations = await database.list_dataset_discovery_observations(
-        saved[0].database_id
-    )
+    observations = await database.list_dataset_discovery_observations(saved[0].database_id)
 
     assert len(observations) == 1
     assert observations[0]["collection_job_id"] == job["id"]

@@ -37,8 +37,10 @@ def authorized(key="saved-command-key"):
         (CommandConflict("Command key already used."), 409, "Command key already used.", None),
         (QuotaExceeded(17, "The search queue is full."), 429, "The search queue is full.", "17"),
         (
-            QuotaUnavailable("private database details"), 503,
-            "API quota service is unavailable.", None,
+            QuotaUnavailable("private database details"),
+            503,
+            "API quota service is unavailable.",
+            None,
         ),
     ],
 )
@@ -60,8 +62,6 @@ async def test_admission_errors_have_actionable_public_contracts(
     assert response.headers.get("retry-after") == retry_after
     assert "location" not in response.headers
     assert "private database" not in response.text
-
-
 
 
 def test_openapi_describes_authentication_commands_and_bounded_result_reads(contract_api):
@@ -103,9 +103,7 @@ def test_openapi_describes_authentication_commands_and_bounded_result_reads(cont
 
 
 @pytest.mark.parametrize("prefix", ["", "/gateway/api"])
-async def test_location_is_followable_after_creation_and_replay(
-    contract_api, monkeypatch, prefix
-):
+async def test_location_is_followable_after_creation_and_replay(contract_api, monkeypatch, prefix):
     row = {
         "id": SEARCH_ID,
         "query": "mortality",
@@ -147,7 +145,6 @@ async def test_location_is_followable_after_creation_and_replay(
         assert restored.json()["search_id"] == str(SEARCH_ID)
         assert restored.headers["cache-control"] == "no-store"
         assert accepted.headers["cache-control"] == "no-store"
-
 
 
 @pytest.mark.parametrize(

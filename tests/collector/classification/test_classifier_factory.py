@@ -35,7 +35,9 @@ def _classify(kind):
 
 def _inject_transport(monkeypatch, request):
     monkeypatch.setattr(
-        voter_factory, "HTTPJSONLLMClient", partial(HTTPJSONLLMClient, request=request),
+        voter_factory,
+        "HTTPJSONLLMClient",
+        partial(HTTPJSONLLMClient, request=request),
     )
 
 
@@ -70,8 +72,9 @@ def test_three_models_run_in_parallel_with_separate_keys_and_majority(
         }
         assert body["response_format"] == {"type": "json_object"}
         system = body["messages"][0]["content"]
-        assert ("individual global health dataset" if kind == "page" else
-                "user's search query") in system
+        assert (
+            "individual global health dataset" if kind == "page" else "user's search query"
+        ) in system
         assert all(key not in req.data.decode() for key in KEYS)
     summary = result.dataset_signals["ensemble"] if kind == "page" else result.ensemble
     assert summary["successful_votes"] == 3

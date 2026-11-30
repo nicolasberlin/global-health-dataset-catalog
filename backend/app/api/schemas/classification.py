@@ -43,20 +43,14 @@ class ClassificationVoteView(BaseModel):
 
     @model_validator(mode="after")
     def validate_decision(self) -> ClassificationVoteView:
-        expected_accepted = (
-            self.relevance_label in REPOSITORY_ACCEPTED_RELEVANCE_LABELS
-        )
+        expected_accepted = self.relevance_label in REPOSITORY_ACCEPTED_RELEVANCE_LABELS
         if self.accepted is not expected_accepted:
             raise ValueError("accepted must match relevance_label")
         if self.relevance_label == "insufficient_information":
             if not self.missing_information:
-                raise ValueError(
-                    "insufficient_information must identify missing information"
-                )
+                raise ValueError("insufficient_information must identify missing information")
         elif self.missing_information:
-            raise ValueError(
-                "missing_information must be empty for this relevance_label"
-            )
+            raise ValueError("missing_information must be empty for this relevance_label")
         return self
 
 
@@ -120,20 +114,14 @@ class CandidateClassificationView(BaseModel):
 
     @model_validator(mode="after")
     def validate_decision(self) -> CandidateClassificationView:
-        expected_accepted = (
-            self.relevance_label in REPOSITORY_ACCEPTED_RELEVANCE_LABELS
-        )
+        expected_accepted = self.relevance_label in REPOSITORY_ACCEPTED_RELEVANCE_LABELS
         if self.accepted is not expected_accepted:
             raise ValueError("accepted must match relevance_label")
         if self.relevance_label == "insufficient_information":
             if not self.missing_information:
-                raise ValueError(
-                    "insufficient_information must identify missing information"
-                )
+                raise ValueError("insufficient_information must identify missing information")
         elif self.missing_information:
-            raise ValueError(
-                "missing_information must be empty for this relevance_label"
-            )
+            raise ValueError("missing_information must be empty for this relevance_label")
         if self.accepted is not (self.ensemble.decision == "accepted"):
             raise ValueError("accepted must match the ensemble decision")
         return self

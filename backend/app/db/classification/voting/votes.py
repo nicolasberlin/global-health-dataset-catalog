@@ -97,9 +97,7 @@ def _check_vote_retry(scope, vote):
         and scope["retry_started_at"] is not None
         and now >= scope["retry_started_at"] + timedelta(seconds=policy.window_seconds)
     ):
-        raise ClassificationError(
-            "Automatic retry budget exhausted.", code="llm_retry_exhausted"
-        )
+        raise ClassificationError("Automatic retry budget exhausted.", code="llm_retry_exhausted")
     errors = [
         Diagnostic(**{key: value for key, value in item.items() if key != "message"})
         for item in vote["errors"]

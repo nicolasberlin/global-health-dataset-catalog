@@ -110,9 +110,10 @@ async def test_discovery_methods_json_errors_are_explicit():
     ):
         db_serialization._serialize_discovery_methods(("google", 42, "bing"))
 
-    assert db_serialization._deserialize_geography(
-        [" France ", "Germany", "France"]
-    ) == ["France", "Germany"]
+    assert db_serialization._deserialize_geography([" France ", "Germany", "France"]) == [
+        "France",
+        "Germany",
+    ]
 
     with pytest.raises(
         db_serialization.StoredJSONError,
@@ -165,9 +166,7 @@ async def test_discovery_methods_json_errors_are_explicit():
 
 async def test_timestamp_formatting_errors_are_explicit():
     assert (
-        db_serialization._format_timestamp(
-            datetime(2026, 8, 25, 12, 30, tzinfo=timezone.utc)
-        )
+        db_serialization._format_timestamp(datetime(2026, 8, 25, 12, 30, tzinfo=timezone.utc))
         == "2026-08-25T12:30:00+00:00"
     )
     assert db_serialization._format_optional_timestamp(None) == ""

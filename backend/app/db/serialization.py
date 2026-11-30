@@ -61,8 +61,7 @@ def _deserialize_geography(value: object) -> list[str]:
 def _serialize_signals(signals: dict[str, object]) -> Jsonb:
     if not isinstance(signals, dict):
         raise StoredJSONError(
-            "Invalid signals before storage: expected object, "
-            f"got {type(signals).__name__}."
+            f"Invalid signals before storage: expected object, got {type(signals).__name__}."
         )
 
     _assert_json_object_keys_are_strings(signals, "signals")
@@ -185,9 +184,7 @@ def _normalize_string_items(
     if invalid_indexes:
         raise StoredJSONError(f"{error_prefix} at indexes: {invalid_indexes}.")
     if blank_indexes:
-        raise StoredJSONError(
-            f"{error_prefix} with blank values at indexes: {blank_indexes}."
-        )
+        raise StoredJSONError(f"{error_prefix} with blank values at indexes: {blank_indexes}.")
 
     return list(dict.fromkeys(normalized_items))
 
@@ -218,8 +215,7 @@ def _format_timestamp(value: object) -> str:
         return value.isoformat()
 
     raise StoredTimestampError(
-        "Invalid timestamp value from database: expected datetime, "
-        f"got {type(value).__name__}."
+        f"Invalid timestamp value from database: expected datetime, got {type(value).__name__}."
     )
 
 

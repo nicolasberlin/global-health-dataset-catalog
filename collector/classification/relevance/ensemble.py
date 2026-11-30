@@ -24,7 +24,6 @@ REPOSITORY_RELEVANCE_CONSERVATIVE_ORDER: tuple[RepositoryRelevanceLabel, ...] = 
 )
 
 
-
 class EnsembleRepositoryRelevanceClassifier:
     """Run repository classifiers in parallel and combine relevance votes.
 
@@ -112,26 +111,17 @@ def _repository_vote_summary(
 def _majority_relevance_label(
     votes: Iterable[RepositoryClassificationVote],
 ) -> RepositoryRelevanceLabel:
-    counts = Counter(
-        vote.relevance_label
-        for vote in votes
-    )
+    counts = Counter(vote.relevance_label for vote in votes)
 
     max_count = max(counts.values())
 
-    tied_labels = {
-        label
-        for label, count in counts.items()
-        if count == max_count
-    }
+    tied_labels = {label for label, count in counts.items() if count == max_count}
 
     for label in REPOSITORY_RELEVANCE_CONSERVATIVE_ORDER:
         if label in tied_labels:
             return label
 
-    raise ClassificationError(
-        "Classifier votes did not include a relevance label."
-    )
+    raise ClassificationError("Classifier votes did not include a relevance label.")
 
 
 def _relevance_reason(
@@ -142,10 +132,7 @@ def _relevance_reason(
         (
             vote.reason
             for vote in votes
-            if (
-                vote.relevance_label == relevance_label
-                and vote.reason
-            )
+            if (vote.relevance_label == relevance_label and vote.reason)
         ),
         "",
     )

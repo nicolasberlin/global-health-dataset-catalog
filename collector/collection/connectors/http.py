@@ -49,14 +49,18 @@ def fetch_record_json(
     """
     # Reuse configuration validation for direct transport callers too.
     CollectorConfig(
-        record_request_timeout_seconds=timeout, record_max_attempts=max_attempts,
+        record_request_timeout_seconds=timeout,
+        record_max_attempts=max_attempts,
         record_retry_max_wait_seconds=max_retry_wait,
     )
     for number in range(1, max_attempts + 1):
         check_collection_budget()
         try:
             result = _fetch_record_json_once(
-                url, timeout=timeout, max_bytes=max_bytes, user_agent=user_agent,
+                url,
+                timeout=timeout,
+                max_bytes=max_bytes,
+                user_agent=user_agent,
             )
             return replace(result, request_attempts=number)
         except CollectionResponseError as exc:
@@ -64,28 +68,37 @@ def fetch_record_json(
             raise
         except CollectionTransportError as exc:
             exc.request_attempts = number
-            exc.diagnostics = [replace(
-                item, attempt=number, max_attempts=max_attempts,
-            ) for item in exc.diagnostics]
+            exc.diagnostics = [
+                replace(
+                    item,
+                    attempt=number,
+                    max_attempts=max_attempts,
+                )
+                for item in exc.diagnostics
+            ]
             cause = exc.__cause__
             retryable = (
                 cause.code in RETRYABLE_HTTP_STATUSES
-                if isinstance(cause, HTTPError) else _transient_network_error(cause)
+                if isinstance(cause, HTTPError)
+                else _transient_network_error(cause)
             )
             if number == max_attempts or not retryable:
                 raise
             delay = float(2 ** (number - 1))
             date = exc.diagnostics[0].retry_at
             if date:
-                delay = max(delay, (
-                    datetime.fromisoformat(date) - datetime.now(timezone.utc)
-                ).total_seconds())
+                delay = max(
+                    delay,
+                    (datetime.fromisoformat(date) - datetime.now(timezone.utc)).total_seconds(),
+                )
             budget = active_collection_budget()
             if delay > max_retry_wait or (budget and delay >= budget.remaining()):
                 raise
             emit_event(
-                "record_request_retry", outcome=exc.diagnostics[0].code,
-                retry_count=number, delay_seconds=delay,
+                "record_request_retry",
+                outcome=exc.diagnostics[0].code,
+                retry_count=number,
+                delay_seconds=delay,
             )
             time.sleep(delay)
             check_collection_budget()
@@ -98,9 +111,16 @@ def _transient_network_error(exc: Exception | None) -> bool:
     if isinstance(reason, socket.gaierror):
         return reason.errno == socket.EAI_AGAIN
     return isinstance(reason, (TimeoutError, socket.timeout, ConnectionError)) or (
-        isinstance(reason, OSError) and reason.errno in {
-            errno.ETIMEDOUT, errno.ECONNRESET, errno.ECONNREFUSED,
-            errno.ECONNABORTED, errno.ENETUNREACH, errno.EHOSTUNREACH, errno.EPIPE,
+        isinstance(reason, OSError)
+        and reason.errno
+        in {
+            errno.ETIMEDOUT,
+            errno.ECONNRESET,
+            errno.ECONNREFUSED,
+            errno.ECONNABORTED,
+            errno.ENETUNREACH,
+            errno.EHOSTUNREACH,
+            errno.EPIPE,
         }
     )
 
@@ -129,13 +149,12 @@ def _fetch_record_json_once(url, *, timeout, max_bytes, user_agent) -> JsonRespo
         raise error from exc
     except (TimeoutError, URLError, OSError) as exc:
         check_collection_budget()
-        code = (
-            "repository_timeout"
-            if is_timeout_error(exc)
-            else "repository_network_error"
-        )
+        code = "repository_timeout" if is_timeout_error(exc) else "repository_network_error"
         raise CollectionTransportError(
-            code, "fetch", http_status=status, final_url=final_url,
+            code,
+            "fetch",
+            http_status=status,
+            final_url=final_url,
         ) from exc
     if len(body) > max_bytes:
         raise CollectionResponseError(

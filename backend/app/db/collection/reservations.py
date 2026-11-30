@@ -169,7 +169,9 @@ async def _reserve_repository_candidate_collection_job(
 
 
 async def _associate_job_candidate(
-    connection: AsyncConnection[DictRow], job_id: int, candidate_id: UUID,
+    connection: AsyncConnection[DictRow],
+    job_id: int,
+    candidate_id: UUID,
 ) -> None:
     """Attach the candidate once using the caller's current transaction."""
     await connection.execute(
@@ -182,7 +184,8 @@ async def _associate_job_candidate(
 
 
 async def _existing_dataset_ids(
-    connection: AsyncConnection[DictRow], source_url: str,
+    connection: AsyncConnection[DictRow],
+    source_url: str,
 ) -> list[int]:
     """Resolve saved results by record URL or by its discovery observations."""
     rows = await _fetchall(

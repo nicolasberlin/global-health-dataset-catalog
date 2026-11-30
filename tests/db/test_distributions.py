@@ -126,12 +126,8 @@ async def test_distribution_upsert_preserves_unseen_rows_and_seen_timestamps(dat
         "https://catalog.example.org/files/current.csv",
         "https://catalog.example.org/files/stale.csv",
     }
-    current_distribution = distributions_by_url[
-        "https://catalog.example.org/files/current.csv"
-    ]
-    stale_distribution = distributions_by_url[
-        "https://catalog.example.org/files/stale.csv"
-    ]
+    current_distribution = distributions_by_url["https://catalog.example.org/files/current.csv"]
+    stale_distribution = distributions_by_url["https://catalog.example.org/files/stale.csv"]
     assert current_distribution.probability == 0.95
     assert current_distribution.first_seen_at.startswith("2000-01-01T00:00:00")
     assert not current_distribution.last_seen_at.startswith("2000-01-01T00:00:00")
@@ -140,13 +136,8 @@ async def test_distribution_upsert_preserves_unseen_rows_and_seen_timestamps(dat
     assert stale_distribution.last_seen_at.startswith("2001-01-01T00:00:00")
     assert stale_distribution.last_checked_at == ""
 
-    validation_by_url = {
-        validation.url: validation for validation in collected.validation_results
-    }
-    assert (
-        validation_by_url["https://catalog.example.org/files/current.csv"].http_status
-        == 204
-    )
+    validation_by_url = {validation.url: validation for validation in collected.validation_results}
+    assert validation_by_url["https://catalog.example.org/files/current.csv"].http_status == 204
 
     checked_after_validation = current_distribution.last_checked_at
     unchecked_dataset = CollectedDataset(

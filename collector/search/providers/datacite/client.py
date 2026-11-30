@@ -32,13 +32,17 @@ class DataCiteRepositorySearchProvider:
         data = self._fetch_json(self._search_url(query))
         results, omitted = _map_search_results(data)
 
-        warnings = [
-            RepositorySearchWarning(
-                code="invalid_repository_metadata",
-                message=INVALID_METADATA_MESSAGE,
-                provider=self.name,
-            )
-        ] if omitted else []
+        warnings = (
+            [
+                RepositorySearchWarning(
+                    code="invalid_repository_metadata",
+                    message=INVALID_METADATA_MESSAGE,
+                    provider=self.name,
+                )
+            ]
+            if omitted
+            else []
+        )
         return RepositorySearchResponse(results=results, warnings=warnings)
 
     def _search_url(self, query: str) -> str:

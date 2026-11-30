@@ -47,8 +47,7 @@ def _database_url_from_env() -> str:
     database_url = os.environ.get("DATABASE_URL")
     if not database_url:
         raise RuntimeError(
-            "DATABASE_URL environment variable must be set to a PostgreSQL "
-            "connection URL."
+            "DATABASE_URL environment variable must be set to a PostgreSQL connection URL."
         )
     return database_url
 

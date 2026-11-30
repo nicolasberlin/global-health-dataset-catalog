@@ -101,6 +101,8 @@ async def create_record_job(source_url):
 
     candidate = await candidate_for(sys.modules[__name__], "local-user", url=source_url)
     completed = await complete_candidate_classification(
-        candidate["id"], "local-user", decision(),
+        candidate["id"],
+        "local-user",
+        decision(),
     )
     return completed.collection.job

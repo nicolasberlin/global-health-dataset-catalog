@@ -51,7 +51,10 @@ def isolated_client_configuration(tmp_path, monkeypatch):
 def api_server():
     calls = []
     state = {
-        "polls": 0, "reject": False, "overrides": {}, "stop": threading.Event(),
+        "polls": 0,
+        "reject": False,
+        "overrides": {},
+        "stop": threading.Event(),
         "prefix": "/api",
     }
 
@@ -230,7 +233,9 @@ def test_query_and_latest_use_the_api_prefix_once(api_server, tmp_path, prefix, 
     returned_path = prefix + progress_path if response_path == "prefixed" else progress_path
     state["overrides"]["/collector/searches"] = {
         "payload": {
-            "search_id": SEARCH_ID, "execution_status": "queued", "attempt": 1,
+            "search_id": SEARCH_ID,
+            "execution_status": "queued",
+            "attempt": 1,
             "progress_url": returned_path,
         },
     }
@@ -281,10 +286,7 @@ def test_quota_error_preserves_command_key_without_secrets(
     url, calls, state = api_server
     state["reject"] = True
     output = tmp_path / "report.json"
-    assert (
-        main(["--query", "malaria", *arguments(url, tmp_path)])
-        == 1
-    )
+    assert main(["--query", "malaria", *arguments(url, tmp_path)]) == 1
     report = json.loads(output.read_text())
     assert report["idempotency_key"]
     assert not api_cli.DEFAULT_PENDING_FILE.exists()
@@ -324,7 +326,8 @@ def test_resume_does_not_require_workers_ready(api_server, tmp_path):
 
 
 def test_managed_latest_saves_active_progress_without_submitting_or_polling(
-    api_server, monkeypatch,
+    api_server,
+    monkeypatch,
 ):
     url, calls, _ = api_server
     configure(url)
@@ -370,7 +373,9 @@ def test_uncertain_search_cannot_be_replayed_with_another_context(api_server, ch
     if change == "query":
         query = "diabetes"
     elif change == "server":
-        configure(url.replace("127.0.0.1", "localhost"), mode="public", origin="https://catalog.test")
+        configure(
+            url.replace("127.0.0.1", "localhost"), mode="public", origin="https://catalog.test"
+        )
     elif change == "session":
         api_cli.DEFAULT_COOKIE_FILE.unlink()
     else:
@@ -442,12 +447,16 @@ def test_interrupt_messages_match_what_was_submitted(api_server, monkeypatch, ph
 
 
 def test_tracking_timeout_resumes_latest_without_submitting_again(
-    api_server, tmp_path, monkeypatch,
+    api_server,
+    tmp_path,
+    monkeypatch,
 ):
     url, calls, state = api_server
     state["snapshot"] = {
-        "execution_status": "running", "polling_required": True,
-        "outcome": None, "dataset_ids": [],
+        "execution_status": "running",
+        "polling_required": True,
+        "outcome": None,
+        "dataset_ids": [],
     }
     assert main(["--query", "malaria", "--timeout", "0.03", *arguments(url, tmp_path)]) == 1
     report = json.loads((tmp_path / "report.json").read_text())
@@ -464,11 +473,19 @@ def test_tracking_timeout_resumes_latest_without_submitting_again(
     assert len([call for call in calls if call[0] == "POST"]) == 1
 
 
-@pytest.mark.parametrize("snapshot", [
-    {"search_id": OTHER_ID}, {"execution_status": "unknown"}, {"polling_required": "false"},
-    {"dataset_ids": [True]}, {"dataset_ids": [-1]}, {"dataset_ids": ["1"]},
-    {"outcome": "results"}, {"execution_status": "finished", "polling_required": True},
-])
+@pytest.mark.parametrize(
+    "snapshot",
+    [
+        {"search_id": OTHER_ID},
+        {"execution_status": "unknown"},
+        {"polling_required": "false"},
+        {"dataset_ids": [True]},
+        {"dataset_ids": [-1]},
+        {"dataset_ids": ["1"]},
+        {"outcome": "results"},
+        {"execution_status": "finished", "polling_required": True},
+    ],
+)
 def test_invalid_progress_is_rejected_before_dataset_fetch(api_server, tmp_path, snapshot):
     url, calls, state = api_server
     state["snapshot"] = snapshot
@@ -484,14 +501,20 @@ def test_datasets_must_match_progress_ids(api_server, tmp_path):
 
 
 @pytest.mark.parametrize(
-    "execution,outcome", [("finished", "incomplete"), ("failed", "incomplete")],
+    "execution,outcome",
+    [("finished", "incomplete"), ("failed", "incomplete")],
 )
 def test_incomplete_and_failed_are_distinct_from_client_errors(
-    api_server, tmp_path, execution, outcome,
+    api_server,
+    tmp_path,
+    execution,
+    outcome,
 ):
     url, _, state = api_server
     state["snapshot"] = {
-        "execution_status": execution, "outcome": outcome, "polling_required": False,
+        "execution_status": execution,
+        "outcome": outcome,
+        "polling_required": False,
     }
     assert main(["--latest", *arguments(url, tmp_path)]) == 2
     report = json.loads((tmp_path / "report.json").read_text())
@@ -588,8 +611,10 @@ def test_each_dns_address_uses_remaining_budget(monkeypatch, first_elapsed):
         def close(self):
             self.closed = True
 
-    addresses = [(socket.AF_INET, socket.SOCK_STREAM, 0, "", (host, 80))
-                 for host in ("192.0.2.1", "192.0.2.2")]
+    addresses = [
+        (socket.AF_INET, socket.SOCK_STREAM, 0, "", (host, 80))
+        for host in ("192.0.2.1", "192.0.2.2")
+    ]
     monkeypatch.setattr("scripts.api_client.time.monotonic", lambda: now[0])
     monkeypatch.setattr("scripts.api_client.socket.getaddrinfo", lambda *args: addresses)
     monkeypatch.setattr("scripts.api_client.socket.socket", Socket)
@@ -663,22 +688,30 @@ def test_report_redacts_session_cookies_echoed_in_success(api_server, tmp_path):
     assert "test-owner" not in (tmp_path / "report.json").read_text()
 
 
-@pytest.mark.parametrize("change", [
-    {"search_id": "bad"}, {"attempt": True}, {"execution_status": "bad"},
-    {"progress_url": "https://other.example/receive"},
-    {"progress_url": "//other.example/receive"},
-    {"progress_url": f"/api-other/collector/searches/{SEARCH_ID}/progress"},
-    {"progress_url": f"/api/collector/searches/{OTHER_ID}/progress"},
-    {"progress_url": f"/api/../collector/searches/{SEARCH_ID}/progress"},
-    {"progress_url": f"/api/collector/searches/{SEARCH_ID}/progress/"},
-    {"progress_url": f"/api/collector/searches/{SEARCH_ID}/progress?"},
-    {"progress_url": f"/api/collector/searches/{SEARCH_ID}/progress#"},
-])
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"search_id": "bad"},
+        {"attempt": True},
+        {"execution_status": "bad"},
+        {"progress_url": "https://other.example/receive"},
+        {"progress_url": "//other.example/receive"},
+        {"progress_url": f"/api-other/collector/searches/{SEARCH_ID}/progress"},
+        {"progress_url": f"/api/collector/searches/{OTHER_ID}/progress"},
+        {"progress_url": f"/api/../collector/searches/{SEARCH_ID}/progress"},
+        {"progress_url": f"/api/collector/searches/{SEARCH_ID}/progress/"},
+        {"progress_url": f"/api/collector/searches/{SEARCH_ID}/progress?"},
+        {"progress_url": f"/api/collector/searches/{SEARCH_ID}/progress#"},
+    ],
+)
 def test_invalid_command_ack_remains_uncertain(api_server, tmp_path, change):
     url, calls, state = api_server
     payload = {
-        "search_id": SEARCH_ID, "attempt": 1, "execution_status": "queued",
-        "progress_url": f"/collector/searches/{SEARCH_ID}/progress", **change,
+        "search_id": SEARCH_ID,
+        "attempt": 1,
+        "execution_status": "queued",
+        "progress_url": f"/collector/searches/{SEARCH_ID}/progress",
+        **change,
     }
     state["overrides"]["/collector/searches"] = {"payload": payload}
     assert main(["--query", "malaria", *arguments(url, tmp_path)]) == 1
@@ -698,8 +731,11 @@ def test_unavailable_workers_prevent_admission(api_server, tmp_path):
 def test_diagnostics_of_another_search_are_rejected(api_server, tmp_path):
     url, _, state = api_server
     state["overrides"][f"/collector/searches/{SEARCH_ID}/diagnostics"] = {
-        "payload": {"schema_version": "1.0", "document_type": "search_diagnostic_trace",
-                    "context": {"search_id": OTHER_ID}},
+        "payload": {
+            "schema_version": "1.0",
+            "document_type": "search_diagnostic_trace",
+            "context": {"search_id": OTHER_ID},
+        },
     }
     assert main(["--latest", *arguments(url, tmp_path)]) == 1
 
@@ -743,34 +779,65 @@ def test_output_symlinks_and_hardlinked_cookie_report_are_rejected(tmp_path, mon
     assert original.read_text() == "untouched"
 
 
-@pytest.mark.parametrize("extra", [
-    ["--search-id", SEARCH_ID], ["--latest"], ["--retry"], ["--no-wait"],
-    ["--http-timeout", "30"], ["--interval", "3"], ["--key", "manual"],
-    ["--base-url", "http://localhost"], ["--auth", "local"], ["--origin", "https://catalog.test"],
-    ["--env-file", "other.env"], ["--cookie-file", "other.cookies"], ["--output", "other.json"],
-    ["--timeout", "inf"], ["--timeout", "nan"], ["--timeout", "0"],
-])
+@pytest.mark.parametrize(
+    "extra",
+    [
+        ["--search-id", SEARCH_ID],
+        ["--latest"],
+        ["--retry"],
+        ["--no-wait"],
+        ["--http-timeout", "30"],
+        ["--interval", "3"],
+        ["--key", "manual"],
+        ["--base-url", "http://localhost"],
+        ["--auth", "local"],
+        ["--origin", "https://catalog.test"],
+        ["--env-file", "other.env"],
+        ["--cookie-file", "other.cookies"],
+        ["--output", "other.json"],
+        ["--timeout", "inf"],
+        ["--timeout", "nan"],
+        ["--timeout", "0"],
+    ],
+)
 def test_invalid_or_removed_options_fail_before_any_request(extra):
     with pytest.raises(SystemExit):
         parse_args(["--query", "x", *extra])
 
 
-@pytest.mark.parametrize("url", [
-    "http://user:secret@localhost", "http://localhost:bad", "http://localhost/\nsecret",
-    "http://[invalid", "https://remote.test", "http://localhost:0", "ftp://localhost",
-    "http://localhost?", "http://localhost?/", "http://localhost/api?value=1",
-    "http://localhost#", "http://localhost#/", "http://localhost/api#section",
-])
+@pytest.mark.parametrize(
+    "url",
+    [
+        "http://user:secret@localhost",
+        "http://localhost:bad",
+        "http://localhost/\nsecret",
+        "http://[invalid",
+        "https://remote.test",
+        "http://localhost:0",
+        "ftp://localhost",
+        "http://localhost?",
+        "http://localhost?/",
+        "http://localhost/api?value=1",
+        "http://localhost#",
+        "http://localhost#/",
+        "http://localhost/api#section",
+    ],
+)
 def test_invalid_configured_address_is_rejected(url):
     configure(url)
     with pytest.raises(SystemExit):
         parse_args(["--query", "x"])
 
 
-@pytest.mark.parametrize("origin", [
-    "https://catalog.test?", "https://catalog.test?/",
-    "https://catalog.test#", "https://catalog.test#/",
-])
+@pytest.mark.parametrize(
+    "origin",
+    [
+        "https://catalog.test?",
+        "https://catalog.test?/",
+        "https://catalog.test#",
+        "https://catalog.test#/",
+    ],
+)
 def test_public_origin_rejects_empty_query_or_fragment(origin):
     configure("https://catalog.test/api", mode="public", origin=origin)
     with pytest.raises(SystemExit):
@@ -778,7 +845,9 @@ def test_public_origin_rejects_empty_query_or_fragment(origin):
 
 
 def test_default_config_runs_without_tokens_from_another_directory(
-    api_server, tmp_path, monkeypatch,
+    api_server,
+    tmp_path,
+    monkeypatch,
 ):
     url, calls, _ = api_server
     configure(url)
@@ -797,10 +866,16 @@ def test_environment_overrides_the_fixed_configuration_file(monkeypatch):
     assert parse_args(["--query", "pneumonia"]).base_url == "http://localhost:8002"
 
 
-@pytest.mark.parametrize("content", [
-    "API_BASE_URL='unclosed-secret", "API_BASE_URL=secret one", "UNKNOWN_SETTING=secret",
-    "API_CLIENT_MODE=local\nAPI_CLIENT_MODE=secret", "API_CLIENT_MODE=secret",
-])
+@pytest.mark.parametrize(
+    "content",
+    [
+        "API_BASE_URL='unclosed-secret",
+        "API_BASE_URL=secret one",
+        "UNKNOWN_SETTING=secret",
+        "API_CLIENT_MODE=local\nAPI_CLIENT_MODE=secret",
+        "API_CLIENT_MODE=secret",
+    ],
+)
 def test_invalid_config_is_actionable_without_echoing_secrets(content, capsys):
     api_cli.DEFAULT_ENV_FILE.write_text(content, encoding="utf-8")
     with pytest.raises(SystemExit):
@@ -821,7 +896,8 @@ def test_startup_waits_for_workers_without_submitting_work(monkeypatch):
     monkeypatch.setattr(api_cli, "STARTUP_WAIT_SECONDS", 60)
     monkeypatch.setattr(api_cli.time, "sleep", lambda seconds: None)
     assert api_cli.startup_checks(StartingAPI(), processing=True) == {
-        "health": {"status": "ok"}, "ready": {"status": "ok"},
+        "health": {"status": "ok"},
+        "ready": {"status": "ok"},
     }
     assert calls == [("GET", "/health"), ("GET", "/ready")] * 2
 

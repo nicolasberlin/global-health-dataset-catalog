@@ -34,9 +34,10 @@ class RecordConnector(Protocol):
         ...
 
     def scope_resources(
-        self, url: str, resources: list[DistributionCandidate],
+        self,
+        url: str,
+        resources: list[DistributionCandidate],
         known_record: NormalizedRecord | None = None,
     ) -> list[DistributionCandidate]:
         """Restrict fallback links to the original file when resolving a file URL."""
         ...
-

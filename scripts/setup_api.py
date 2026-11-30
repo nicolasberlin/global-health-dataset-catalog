@@ -87,9 +87,7 @@ def _create_private(path, content):
 def validate_local(values):
     """Validate before starting services or changing an existing configuration."""
     if values.get("API_AUTH_MODE", "local") != "local":
-        raise SetupError(
-            "Local setup requires API_AUTH_MODE=local. Existing files were preserved."
-        )
+        raise SetupError("Local setup requires API_AUTH_MODE=local. Existing files were preserved.")
     if values.get("API_BIND_ADDRESS", "127.0.0.1") not in {"127.0.0.1", "::1"}:
         raise SetupError("The local API must bind to 127.0.0.1 or ::1.")
     password = values.get("POSTGRES_PASSWORD", "")

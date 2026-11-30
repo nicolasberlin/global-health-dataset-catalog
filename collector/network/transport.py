@@ -158,7 +158,8 @@ class DeadlineHTTPSConnection(_DeadlineConnectionMixin, HTTPSConnection):
             HTTPConnection.connect(self)
             self.sock.settimeout(remaining_timeout(self.timeout))
             self.sock = self._context.wrap_socket(
-                self.sock, server_hostname=self._tunnel_host or self.host,
+                self.sock,
+                server_hostname=self._tunnel_host or self.host,
             )
             check_request_budget()
         except BaseException:

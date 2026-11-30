@@ -51,9 +51,13 @@ _DEFAULT_VOTERS = (
 def validate_default_classifier_configuration() -> None:
     """Validate required local settings without creating clients or calling providers."""
     for config in _DEFAULT_VOTERS:
-        if not os.getenv(config.api_key_env_var, "").strip() or not os.getenv(
-            config.model_env_var, config.default_model,
-        ).strip():
+        if (
+            not os.getenv(config.api_key_env_var, "").strip()
+            or not os.getenv(
+                config.model_env_var,
+                config.default_model,
+            ).strip()
+        ):
             raise ValueError("Required model configuration is missing or blank.")
 
 

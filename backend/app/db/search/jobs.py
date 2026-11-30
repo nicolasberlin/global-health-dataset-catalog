@@ -44,7 +44,11 @@ async def claim_search(*, claim_token: UUID | None = None):
             )
             if row is not None:
                 await record_worker_claim(
-                    connection, claim_token, "search", row["id"], row["updated_at"],
+                    connection,
+                    claim_token,
+                    "search",
+                    row["id"],
+                    row["updated_at"],
                 )
     return row
 

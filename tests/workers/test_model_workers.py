@@ -241,6 +241,7 @@ async def test_legacy_source_job_fails_without_invoking_models_or_collection(mon
     collect.assert_not_called()
     failure.assert_awaited_once()
     assert failure.call_args.args[:2] == (
-        job["id"], "Source collection jobs are no longer supported.",
+        job["id"],
+        "Source collection jobs are no longer supported.",
     )
     assert failure.call_args.kwargs["errors"][0]["code"] == "processing_failed"

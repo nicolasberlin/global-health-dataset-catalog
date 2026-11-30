@@ -322,7 +322,8 @@ def test_http_error_sample_closes_response_on_expiration(clock, monkeypatch):
         raise HTTPError("https://public.example/data", 403, "Forbidden", {}, body)
 
     monkeypatch.setattr(
-        "collector.collection.validation.distributions.open_public_http_url", request,
+        "collector.collection.validation.distributions.open_public_http_url",
+        request,
     )
     with collection_budget(seconds=5), pytest.raises(CollectionBudgetExceeded):
         probe_url("https://public.example/data", method="GET", timeout=10, max_bytes=100)

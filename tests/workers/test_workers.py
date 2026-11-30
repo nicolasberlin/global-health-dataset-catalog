@@ -32,8 +32,17 @@ pytestmark = pytest.mark.anyio
 VERSION = datetime(2026, 9, 25, tzinfo=timezone.utc)
 
 
-@pytest.mark.parametrize("failure", [OperationalError, InterfaceError, PoolTimeout,
-                                    SerializationFailure, DeadlockDetected, LockNotAvailable])
+@pytest.mark.parametrize(
+    "failure",
+    [
+        OperationalError,
+        InterfaceError,
+        PoolTimeout,
+        SerializationFailure,
+        DeadlockDetected,
+        LockNotAvailable,
+    ],
+)
 async def test_transient_persistence_retries_until_success(failure):
     operation = AsyncMock(side_effect=[failure("outage"), failure("outage"), "saved"])
     assert await sql_retries.persist_with_retry(operation, initial_delay=0) == "saved"
@@ -92,7 +101,9 @@ async def test_acquisition_logging_skips_idle_polls_but_reports_retries(monkeypa
     events.assert_not_called()
     await sql_retries.persist_with_retry(
         AsyncMock(side_effect=[OperationalError("offline"), None]),
-        initial_delay=0, log_operation=False, event_sink=events,
+        initial_delay=0,
+        log_operation=False,
+        event_sink=events,
     )
     assert [call.args[0] for call in events.call_args_list] == ["persistence_retry"]
 
@@ -106,8 +117,12 @@ async def test_consumer_keeps_slot_until_terminal_write_recovers(monkeypatch):
         nonlocal claims
         claims += 1
         if claims == 1:
-            return {"id": 1, "kind": "repository_candidate", "source_url": "https://example.org",
-                    "updated_at": VERSION.isoformat()}
+            return {
+                "id": 1,
+                "kind": "repository_candidate",
+                "source_url": "https://example.org",
+                "updated_at": VERSION.isoformat(),
+            }
         stop.set()
         return None
 
@@ -124,8 +139,11 @@ async def test_consumer_keeps_slot_until_terminal_write_recovers(monkeypatch):
     monkeypatch.setattr(collection_worker, "build_default_page_classifier", Mock())
     monkeypatch.setattr(collection_worker, "PostgresVoteStore", Mock())
     monkeypatch.setattr(collection_worker, "complete_collection_job", complete)
-    monkeypatch.setattr(collection_worker, "persist_with_retry",
-                        partial(sql_retries.persist_with_retry, initial_delay=0))
+    monkeypatch.setattr(
+        collection_worker,
+        "persist_with_retry",
+        partial(sql_retries.persist_with_retry, initial_delay=0),
+    )
     with ThreadPoolExecutor(1) as executor:
         task = asyncio.create_task(
             workers._consume(
@@ -154,9 +172,11 @@ async def test_workers_retry_only_persistence(monkeypatch, kind, stage, caplog):
     monkeypatch.setattr(observability.logger, "propagate", True)
     caplog.set_level(logging.INFO, logger="collector.operations")
     module = collection_worker if kind == "collection" else classification_worker
-    monkeypatch.setattr(module, "persist_with_retry",
-                        partial(sql_retries.persist_with_retry, initial_delay=0))
+    monkeypatch.setattr(
+        module, "persist_with_retry", partial(sql_retries.persist_with_retry, initial_delay=0)
+    )
     monkeypatch.setattr(module, "PostgresVoteStore", Mock())
+
     def execute(*args, **kwargs):
         observability.emit_event("test_execution", outcome="success")
         if stage == "execution_error":
@@ -164,25 +184,35 @@ async def test_workers_retry_only_persistence(monkeypatch, kind, stage, caplog):
         return CollectionResult() if kind == "collection" else object()
 
     compute = Mock(side_effect=execute)
-    complete = AsyncMock(side_effect=(
-        [OperationalError("offline"), None] if stage == "success"
-        else RuntimeError("invalid result")
-    ))
+    complete = AsyncMock(
+        side_effect=(
+            [OperationalError("offline"), None]
+            if stage == "success"
+            else RuntimeError("invalid result")
+        )
+    )
     fail = AsyncMock(side_effect=[PoolTimeout("offline"), OperationalError("offline"), None])
     if kind == "collection":
         monkeypatch.setattr(module, "build_default_page_classifier", Mock())
         monkeypatch.setattr(module, "collect_repository_candidate_with_report", compute)
         monkeypatch.setattr(module, "complete_collection_job", complete)
         monkeypatch.setattr(module, "mark_collection_job_error", fail)
-        item = {"id": 1, "kind": "repository_candidate", "source_url": "https://example.org",
-                "updated_at": VERSION.isoformat()}
+        item = {
+            "id": 1,
+            "kind": "repository_candidate",
+            "source_url": "https://example.org",
+            "updated_at": VERSION.isoformat(),
+        }
         run = partial(execute_worker, module)
     else:
         monkeypatch.setattr(module, "_classify", compute)
         monkeypatch.setattr(module, "complete_candidate_classification", complete)
         monkeypatch.setattr(module, "fail_candidate_classification", fail)
-        item = {"id": UUID("00000000-0000-0000-0000-000000000001"),
-                "owner_id": "alice", "updated_at": VERSION.isoformat()}
+        item = {
+            "id": UUID("00000000-0000-0000-0000-000000000001"),
+            "owner_id": "alice",
+            "updated_at": VERSION.isoformat(),
+        }
         run = partial(execute_worker, module)
     with ThreadPoolExecutor(1) as executor:
         await run(item, executor)
@@ -210,12 +240,20 @@ async def test_logging_failure_cannot_fail_worker(monkeypatch, kind):
     monkeypatch.setattr(module, "PostgresVoteStore", Mock())
     complete = AsyncMock()
     fail = AsyncMock()
-    item = {"id": 1, "owner_id": "alice", "kind": "repository_candidate",
-            "source_url": "https://example.org", "updated_at": VERSION.isoformat()}
+    item = {
+        "id": 1,
+        "owner_id": "alice",
+        "kind": "repository_candidate",
+        "source_url": "https://example.org",
+        "updated_at": VERSION.isoformat(),
+    }
     if kind == "collection":
         monkeypatch.setattr(module, "build_default_page_classifier", Mock())
-        monkeypatch.setattr(module, "collect_repository_candidate_with_report",
-                            Mock(return_value=CollectionResult()))
+        monkeypatch.setattr(
+            module,
+            "collect_repository_candidate_with_report",
+            Mock(return_value=CollectionResult()),
+        )
         monkeypatch.setattr(module, "complete_collection_job", complete)
         monkeypatch.setattr(module, "mark_collection_job_error", fail)
         run = partial(execute_worker, module)

@@ -66,7 +66,9 @@ class BrowserSession:
                 )
                 try:
                     with build_opener(
-                        ProxyHandler({}), DeadlineHTTPHandler(), DeadlineHTTPSHandler(),
+                        ProxyHandler({}),
+                        DeadlineHTTPHandler(),
+                        DeadlineHTTPSHandler(),
                         RejectHTTPRedirects(),
                     ).open(request, timeout=timeout) as response:
                         service_status = response.status
@@ -81,12 +83,16 @@ class BrowserSession:
                         exc.fp.close()
                     if time.monotonic() >= queue_deadline:
                         raise CollectionTransportError(
-                            "browser_unavailable", "fetch", service_http_status=429,
+                            "browser_unavailable",
+                            "fetch",
+                            service_http_status=429,
                         ) from exc
                     time.sleep(min(0.5, remaining_timeout(0.5)))
             if len(data) > 2000000:
                 raise CollectionResponseError(
-                    "browser_invalid_response", "decode", service_http_status=service_status,
+                    "browser_invalid_response",
+                    "decode",
+                    service_http_status=service_status,
                 )
             decoded = decode_json_body(data)
             if not isinstance(decoded, dict):
@@ -97,8 +103,11 @@ class BrowserSession:
             try:
                 body = decode_json_body(read_with_budget(exc, 4096)) if exc.fp else None
                 allowed = {
-                    "browser_timeout", "browser_render_failed", "browser_navigation_failed",
-                    "browser_worker_exited", "browser_invalid_response",
+                    "browser_timeout",
+                    "browser_render_failed",
+                    "browser_navigation_failed",
+                    "browser_worker_exited",
+                    "browser_invalid_response",
                 }
                 if isinstance(body, dict) and body.get("error") in allowed:
                     code, phase = body["error"], "render"
@@ -108,7 +117,9 @@ class BrowserSession:
                 if exc.fp is not None:
                     exc.fp.close()
             raise CollectionTransportError(
-                code, phase, service_http_status=exc.code,
+                code,
+                phase,
+                service_http_status=exc.code,
             ) from exc
         except (TimeoutError, URLError, OSError) as exc:
             check_collection_budget()
@@ -116,7 +127,9 @@ class BrowserSession:
             raise CollectionTransportError(code, "fetch") from exc
         except (ValueError, UnicodeDecodeError) as exc:
             raise CollectionResponseError(
-                "browser_invalid_response", "decode", service_http_status=service_status,
+                "browser_invalid_response",
+                "decode",
+                service_http_status=service_status,
             ) from exc
 
     def render(self, url, *, metadata_url=None):
@@ -133,7 +146,9 @@ class BrowserSession:
         self.session_id = data["session_id"]
         metadata_code = data.get("metadata_code", "")
         if metadata_code not in {
-            "repository_http_error", "repository_network_error", "repository_invalid_json",
+            "repository_http_error",
+            "repository_network_error",
+            "repository_invalid_json",
             "repository_response_too_large",
         }:
             metadata_code = ""
@@ -145,7 +160,8 @@ class BrowserSession:
             if selection and selection.api_url == metadata_url:
                 try:
                     result = to_strategy_result(
-                        selection.connector.normalize(url, data["metadata"]), "browser",
+                        selection.connector.normalize(url, data["metadata"]),
+                        "browser",
                     )
                 except ValueError:
                     metadata_code = "repository_metadata_invalid"
@@ -155,7 +171,9 @@ class BrowserSession:
                     return result
         if not isinstance(data.get("html"), str) or not isinstance(data.get("final_url"), str):
             raise CollectionResponseError(
-                "browser_invalid_response", "render", http_status=data.get("http_status"),
+                "browser_invalid_response",
+                "render",
+                http_status=data.get("http_status"),
             )
         return StrategyResult(
             page=ResolvedPage(url=data["final_url"], discovery_method="browser"),

@@ -31,10 +31,19 @@ async def prepare(database, monkeypatch, kind, *, execution_error=False):
         await database.complete_candidate_classification(candidate["id"], "alice", decision())
         item = await database.claim_pending_collection_job()
         module = collection_worker
-        result = CollectionResult(datasets=[CollectedDataset(
-            dataset_url=str(item["source_url"]), title="Mortality", description="",
-            publisher="", hosting_platform="", uploader="", dataset_signals={},
-        )])
+        result = CollectionResult(
+            datasets=[
+                CollectedDataset(
+                    dataset_url=str(item["source_url"]),
+                    title="Mortality",
+                    description="",
+                    publisher="",
+                    hosting_platform="",
+                    uploader="",
+                    dataset_signals={},
+                )
+            ]
+        )
         compute = Mock(return_value=result)
         monkeypatch.setattr(module, "collect_repository_candidate_with_report", compute)
         monkeypatch.setattr(module, "build_default_page_classifier", Mock())
@@ -50,8 +59,9 @@ async def prepare(database, monkeypatch, kind, *, execution_error=False):
         fail_name = "fail_candidate_classification"
     if execution_error:
         compute.side_effect = RuntimeError("external work failed")
-    monkeypatch.setattr(module, "persist_with_retry",
-                        partial(sql_retries.persist_with_retry, initial_delay=0))
+    monkeypatch.setattr(
+        module, "persist_with_retry", partial(sql_retries.persist_with_retry, initial_delay=0)
+    )
     return module, item, run, compute, complete_name, fail_name
 
 
@@ -59,10 +69,17 @@ async def prepare(database, monkeypatch, kind, *, execution_error=False):
 @pytest.mark.parametrize("execution_error", [False, True])
 @pytest.mark.parametrize("disconnect", ["before_commit", "after_commit"])
 async def test_finalization_survives_disconnect_without_reexecuting(
-    database, monkeypatch, kind, execution_error, disconnect,
+    database,
+    monkeypatch,
+    kind,
+    execution_error,
+    disconnect,
 ):
     module, item, run, compute, complete_name, fail_name = await prepare(
-        database, monkeypatch, kind, execution_error=execution_error,
+        database,
+        monkeypatch,
+        kind,
+        execution_error=execution_error,
     )
     operation_name = fail_name if execution_error else complete_name
     original = getattr(module, operation_name)
@@ -101,12 +118,24 @@ async def test_finalization_survives_disconnect_without_reexecuting(
 async def test_guarded_classification_still_checks_owner(database, monkeypatch):
     _, item, _, _, _, _ = await prepare(database, monkeypatch, "classification")
     version = datetime.fromisoformat(item["updated_at"])
-    assert await database.complete_candidate_classification(
-        item["id"], "bob", decision(), expected_updated_at=version,
-    ) is None
-    assert await database.fail_candidate_classification(
-        item["id"], "bob", "not allowed", expected_updated_at=version,
-    ) is None
+    assert (
+        await database.complete_candidate_classification(
+            item["id"],
+            "bob",
+            decision(),
+            expected_updated_at=version,
+        )
+        is None
+    )
+    assert (
+        await database.fail_candidate_classification(
+            item["id"],
+            "bob",
+            "not allowed",
+            expected_updated_at=version,
+        )
+        is None
+    )
     stored = await stored_candidate(item["id"], "alice")
     assert stored["classification_status"] == "classifying"
     assert stored["updated_at"] == item["updated_at"]
@@ -116,10 +145,15 @@ async def test_guarded_classification_still_checks_owner(database, monkeypatch):
 @pytest.mark.parametrize("kind", ["collection", "classification"])
 @pytest.mark.parametrize("execution_error", [False, True])
 async def test_concurrent_persistence_retries_finalize_one_claim(
-    database, monkeypatch, kind, execution_error,
+    database,
+    monkeypatch,
+    kind,
+    execution_error,
 ):
     module, item, _, compute, complete_name, fail_name = await prepare(
-        database, monkeypatch, kind,
+        database,
+        monkeypatch,
+        kind,
     )
     operation = getattr(module, fail_name if execution_error else complete_name)
     version = datetime.fromisoformat(item["updated_at"])
@@ -171,11 +205,18 @@ async def test_vote_progress_and_polling_preserve_completion_claim(database, mon
     run_id = await voting_runs.prepare_vote_run({"configuration": [{"voter_id": "a"}]}, **scope)
     vote = await votes.claim_vote(run_id, "a", **scope)
     await votes.finish_vote(
-        run_id, "a", vote["attempt_token"], response={"accepted": True}, **scope,
+        run_id,
+        "a",
+        vote["attempt_token"],
+        response={"accepted": True},
+        **scope,
     )
     await read_search_progress(candidate["search_session_id"], "alice")
-    stored = (await database.get_collection_job(item["id"]) if kind == "collection"
-              else await stored_candidate(item["id"], "alice"))
+    stored = (
+        await database.get_collection_job(item["id"])
+        if kind == "collection"
+        else await stored_candidate(item["id"], "alice")
+    )
     assert stored["updated_at"] == item["updated_at"]
     assert stored["classification_progress"]["succeeded"] == 1
     with ThreadPoolExecutor(1) as executor:

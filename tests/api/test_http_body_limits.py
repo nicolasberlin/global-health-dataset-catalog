@@ -175,18 +175,18 @@ async def test_body_deadline_is_cumulative_and_partial_body_never_reaches_app(ch
     pending = list(chunks)
 
     async def receive():
-        await asyncio.sleep(.02 if pending else 10)
+        await asyncio.sleep(0.02 if pending else 10)
         return {"type": "http.request", "body": pending.pop(0), "more_body": True}
 
     async def app(scope, receive, send):
         calls.append("admitted")
 
-    scope = {"type": "http", "method": "POST", "path": "/", "headers": [],
-             "http_version": version}
+    scope = {"type": "http", "method": "POST", "path": "/", "headers": [], "http_version": version}
     started = asyncio.get_running_loop().time()
-    await RequestBodyLimitMiddleware(app, body_timeout_seconds=.05)(
-        scope, receive, _append_sender(sent))
-    assert .04 <= asyncio.get_running_loop().time() - started < .5
+    await RequestBodyLimitMiddleware(app, body_timeout_seconds=0.05)(
+        scope, receive, _append_sender(sent)
+    )
+    assert 0.04 <= asyncio.get_running_loop().time() - started < 0.5
     assert not calls and sent[0]["status"] == 408
     assert (b"cache-control", b"no-store") in sent[0]["headers"]
     assert ((b"connection", b"close") in sent[0]["headers"]) == (version == "1.1")
@@ -195,6 +195,7 @@ async def test_body_deadline_is_cumulative_and_partial_body_never_reaches_app(ch
 def _append_sender(sent):
     async def send(message):
         sent.append(message)
+
     return send
 
 
@@ -207,7 +208,7 @@ async def test_body_timeout_keeps_cors_and_propagates_external_cancellation():
         events.append(payload)
         return payload
 
-    app.add_middleware(RequestBodyLimitMiddleware, body_timeout_seconds=.03)
+    app.add_middleware(RequestBodyLimitMiddleware, body_timeout_seconds=0.03)
     app.add_middleware(CORSMiddleware, allow_origins=["https://health.example"])
 
     async def stalled():
@@ -215,8 +216,9 @@ async def test_body_timeout_keeps_cors_and_propagates_external_cancellation():
         await asyncio.sleep(10)
 
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
-        response = await client.post("/command", content=stalled(),
-                                     headers={"Origin": "https://health.example"})
+        response = await client.post(
+            "/command", content=stalled(), headers={"Origin": "https://health.example"}
+        )
     assert response.status_code == 408 and not events
     assert response.headers["access-control-allow-origin"] == "https://health.example"
 
@@ -225,7 +227,8 @@ async def test_body_timeout_keeps_cors_and_propagates_external_cancellation():
 
     with pytest.raises(asyncio.CancelledError):
         await RequestBodyLimitMiddleware(app)(
-            {"type": "http", "headers": []}, cancelled, _append_sender([]))
+            {"type": "http", "headers": []}, cancelled, _append_sender([])
+        )
 
 
 async def test_final_chunk_returning_after_deadline_is_rejected_before_admission():
@@ -233,14 +236,15 @@ async def test_final_chunk_returning_after_deadline_is_rejected_before_admission
 
     async def receive():
         # A delayed event loop can resume receive before the timeout callback runs.
-        time.sleep(.03)
+        time.sleep(0.03)
         return {"type": "http.request", "body": b"x", "more_body": False}
 
     async def app(scope, receive, send):
         calls.append("admitted")
 
-    await RequestBodyLimitMiddleware(app, body_timeout_seconds=.01)(
-        {"type": "http", "headers": []}, receive, _append_sender(sent))
+    await RequestBodyLimitMiddleware(app, body_timeout_seconds=0.01)(
+        {"type": "http", "headers": []}, receive, _append_sender(sent)
+    )
     assert not calls and sent[0]["status"] == 408
     assert json.loads(sent[1]["body"]) == {"detail": "Request body timed out."}
 
@@ -260,12 +264,14 @@ async def test_slow_oversize_response_does_not_start_a_second_timeout_response()
         sent.append(message)
         if message["type"] == "http.response.body" and first_body:
             first_body = False
-            await asyncio.sleep(.03)
+            await asyncio.sleep(0.03)
 
-    await RequestBodyLimitMiddleware(app, max_body_bytes=1, body_timeout_seconds=.01)(
-        {"type": "http", "headers": []}, receive, send)
-    assert [message["status"] for message in sent
-            if message["type"] == "http.response.start"] == [413]
+    await RequestBodyLimitMiddleware(app, max_body_bytes=1, body_timeout_seconds=0.01)(
+        {"type": "http", "headers": []}, receive, send
+    )
+    assert [message["status"] for message in sent if message["type"] == "http.response.start"] == [
+        413
+    ]
     assert json.loads(sent[-1]["body"]) == {"detail": "Request body is too large."}
 
 
@@ -284,7 +290,7 @@ async def test_real_server_closes_stalled_upload_and_accepts_next_connection():
     async def health():
         return {"status": "ok"}
 
-    app.add_middleware(RequestBodyLimitMiddleware, body_timeout_seconds=.05)
+    app.add_middleware(RequestBodyLimitMiddleware, body_timeout_seconds=0.05)
     server = uvicorn.Server(uvicorn.Config(app, log_level="error", lifespan="off"))
     with socket.socket() as listener:
         listener.bind(("127.0.0.1", 0))
@@ -294,10 +300,11 @@ async def test_real_server_closes_stalled_upload_and_accepts_next_connection():
         try:
             async with asyncio.timeout(3):
                 while not server.started:
-                    await asyncio.sleep(.01)
+                    await asyncio.sleep(0.01)
                 reader, writer = await asyncio.open_connection("127.0.0.1", port)
-                writer.write(b"POST /command HTTP/1.1\r\nHost: localhost\r\n"
-                             b"Content-Length: 100\r\n\r\nx")
+                writer.write(
+                    b"POST /command HTTP/1.1\r\nHost: localhost\r\nContent-Length: 100\r\n\r\nx"
+                )
                 await writer.drain()
                 response = await reader.read()
                 assert b"408 Request Timeout" in response and not events

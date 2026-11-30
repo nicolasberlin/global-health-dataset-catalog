@@ -33,4 +33,3 @@ def positive_id(value: object) -> str:
     if isinstance(value, str) and value.isascii() and value.isdigit() and int(value) > 0:
         return str(int(value))
     return ""
-

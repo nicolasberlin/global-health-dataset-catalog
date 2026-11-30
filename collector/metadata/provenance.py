@@ -21,11 +21,15 @@ def normalize_doi(value: object) -> str:
 
 
 def metadata_evidence(
-    dataset: PageSnapshot | CollectedDataset, *, kind: str, source_url: str,
+    dataset: PageSnapshot | CollectedDataset,
+    *,
+    kind: str,
+    source_url: str,
 ) -> dict[str, object]:
     evidence = {
         field: [{"value": getattr(dataset, field), "kind": kind, "source_url": source_url}]
-        for field in METADATA_FIELDS if getattr(dataset, field)
+        for field in METADATA_FIELDS
+        if getattr(dataset, field)
     }
     if getattr(dataset, "dataset_metadata_ambiguous", False):
         evidence["dataset_identity"] = [
@@ -35,16 +39,19 @@ def metadata_evidence(
 
 
 def enrich_from_repository(
-    dataset: CollectedDataset, candidate: dict[str, object],
+    dataset: CollectedDataset,
+    candidate: dict[str, object],
 ) -> CollectedDataset:
     """Fill missing values only, preserving conflicting provider evidence.
 
     Call only after collection validation and after establishing that this
     candidate is the input of the individual-dataset collection job.
     """
-    if any(entry.get("kind") == "ambiguous_json_ld"
-           for entry in dataset.metadata_provenance.get("dataset_identity", [])
-           if isinstance(entry, dict)):
+    if any(
+        entry.get("kind") == "ambiguous_json_ld"
+        for entry in dataset.metadata_provenance.get("dataset_identity", [])
+        if isinstance(entry, dict)
+    ):
         return dataset
     metadata = candidate.get("metadata") or {}
     values = {
@@ -57,14 +64,17 @@ def enrich_from_repository(
         persistent = normalize_doi(dataset.record_identity.get("persistent_id"))
         if not persistent or values["doi"] != persistent:
             values["doi"] = ""
-    values = {field: value.strip() if value.strip() != MISSING_DATASET_METADATA_VALUE else ""
-              for field, value in values.items()}
+    values = {
+        field: value.strip() if value.strip() != MISSING_DATASET_METADATA_VALUE else ""
+        for field, value in values.items()
+    }
     evidence = {key: list(value) for key, value in dataset.metadata_provenance.items()}
     for field, value in values.items():
         if not value:
             continue
         entry = {
-            "value": value, "kind": "repository",
+            "value": value,
+            "kind": "repository",
             "source_url": str(candidate["url"]),
             "provider": str(candidate.get("provider") or ""),
         }
@@ -72,6 +82,7 @@ def enrich_from_repository(
         if entry not in entries:
             entries.append(entry)
     return replace(
-        dataset, metadata_provenance=evidence,
+        dataset,
+        metadata_provenance=evidence,
         **{field: getattr(dataset, field) or value for field, value in values.items()},
     )

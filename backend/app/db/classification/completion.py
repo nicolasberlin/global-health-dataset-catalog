@@ -26,7 +26,8 @@ async def complete_candidate_classification(
     candidate_id: UUID,
     owner_id: str,
     classification: RepositoryClassification,
-    *, expected_updated_at: datetime | None = None,
+    *,
+    expected_updated_at: datetime | None = None,
 ) -> CandidateClassificationCompletion | None:
     """No accepted decision commits without a saved result or associated job.
 

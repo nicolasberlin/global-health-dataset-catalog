@@ -38,9 +38,15 @@ VERSION = datetime(2026, 10, 14, tzinfo=timezone.utc).isoformat()
 
 
 def install_execution(monkeypatch, kind):
-    item = {"id": 1, "kind": "repository_candidate", "source_url": "https://example.org",
-            "updated_at": VERSION, "owner_id": "alice", "query": "sensitive-query",
-            "client_key": None}
+    item = {
+        "id": 1,
+        "kind": "repository_candidate",
+        "source_url": "https://example.org",
+        "updated_at": VERSION,
+        "owner_id": "alice",
+        "query": "sensitive-query",
+        "client_key": None,
+    }
     if kind == "collection":
         module = collection_worker
         compute = Mock(return_value=CollectionResult())
@@ -70,7 +76,9 @@ def install_execution(monkeypatch, kind):
 @pytest.mark.parametrize("kind", ["collection", "classification", "search"])
 @pytest.mark.parametrize("failure", [DiskFull, QueryCanceled])
 async def test_storage_repair_saves_original_outcome_without_reexecuting(
-    monkeypatch, kind, failure,
+    monkeypatch,
+    kind,
+    failure,
 ):
     module, item, compute, run, complete_name, fail_name = install_execution(monkeypatch, kind)
     complete = AsyncMock(side_effect=[failure("simulated failure"), failure("failure"), None])
@@ -81,28 +89,45 @@ async def test_storage_repair_saves_original_outcome_without_reexecuting(
         await asyncio.wait_for(run(item, executor), 2)
     assert compute.call_count == 1
     assert complete.await_count == 3
-    assert all(call.args[1] is complete.await_args_list[0].args[1]
-               for call in complete.await_args_list)
+    assert all(
+        call.args[1] is complete.await_args_list[0].args[1] for call in complete.await_args_list
+    )
     fail.assert_not_awaited()
 
 
 async def test_unexpected_vote_save_failure_retains_response_and_invokes_once(monkeypatch):
     run_id, attempt_token = uuid4(), uuid4()
     monkeypatch.setattr(vote_module, "prepare_vote_run", AsyncMock(return_value=run_id))
-    monkeypatch.setattr(vote_module, "claim_vote", AsyncMock(return_value={
-        "status": "running", "attempt_token": attempt_token, "cycle_attempts": 1,
-    }))
+    monkeypatch.setattr(
+        vote_module,
+        "claim_vote",
+        AsyncMock(
+            return_value={
+                "status": "running",
+                "attempt_token": attempt_token,
+                "cycle_attempts": 1,
+            }
+        ),
+    )
     finish = AsyncMock(side_effect=[RuntimeError("schema unavailable"), DiskFull("full"), None])
     monkeypatch.setattr(vote_module, "finish_vote", finish)
-    monkeypatch.setattr(vote_module, "persist_with_retry",
-                        partial(persist_with_retry, initial_delay=0))
+    monkeypatch.setattr(
+        vote_module, "persist_with_retry", partial(persist_with_retry, initial_delay=0)
+    )
     response = {"accepted": False}
     invoke = Mock(return_value=response)
     store = PostgresVoteStore(asyncio.get_running_loop(), candidate_id=uuid4())
     with ThreadPoolExecutor(1) as executor:
-        result = await asyncio.wait_for(asyncio.get_running_loop().run_in_executor(
-            executor, store.run, {"configuration": [{"voter_id": "a"}]}, "a", invoke,
-        ), 2)
+        result = await asyncio.wait_for(
+            asyncio.get_running_loop().run_in_executor(
+                executor,
+                store.run,
+                {"configuration": [{"voter_id": "a"}]},
+                "a",
+                invoke,
+            ),
+            2,
+        )
     assert result is response
     invoke.assert_called_once()
     assert finish.await_count == 3
@@ -180,8 +205,9 @@ async def test_stop_interrupts_acquisition_backoff(monkeypatch):
         attempted.set()
         raise OperationalError("simulated unavailable database")
 
-    monkeypatch.setattr(workers, "persist_with_retry",
-                        partial(sql_retries.persist_with_retry, initial_delay=30))
+    monkeypatch.setattr(
+        workers, "persist_with_retry", partial(sql_retries.persist_with_retry, initial_delay=30)
+    )
     manager = workers.persisted_workers(
         StubWorker(claim=claim, execute=AsyncMock(), name="search"),
         concurrency=1,
@@ -189,7 +215,7 @@ async def test_stop_interrupts_acquisition_backoff(monkeypatch):
     )
     await manager.__aenter__()
     await attempted.wait()
-    await asyncio.wait_for(manager.__aexit__(None, None, None), .2)
+    await asyncio.wait_for(manager.__aexit__(None, None, None), 0.2)
     assert claims == 1
 
 
@@ -214,6 +240,7 @@ async def test_expired_shutdown_cancels_bridge_without_late_write():
 
     async def execute(item, executor):
         from contextvars import copy_context
+
         await loop.run_in_executor(executor, copy_context().run, bridge)
 
     manager = workers.persisted_workers(
@@ -223,9 +250,9 @@ async def test_expired_shutdown_cancels_bridge_without_late_write():
     )
     await manager.__aenter__()
     await asyncio.wait_for(entered.wait(), 2)
-    await asyncio.wait_for(manager.__aexit__(None, None, None), .5)
-    await asyncio.wait_for(cancelled.wait(), .5)
-    await asyncio.wait_for(thread_finished.wait(), .5)
+    await asyncio.wait_for(manager.__aexit__(None, None, None), 0.5)
+    await asyncio.wait_for(cancelled.wait(), 0.5)
+    await asyncio.wait_for(thread_finished.wait(), 0.5)
 
 
 async def test_inflight_collection_cannot_finalize_after_forced_shutdown(monkeypatch):
@@ -249,12 +276,12 @@ async def test_inflight_collection_cannot_finalize_after_forced_shutdown(monkeyp
     await manager.__aenter__()
     try:
         while not entered.is_set():
-            await asyncio.sleep(.001)
-        await asyncio.wait_for(manager.__aexit__(None, None, None), .5)
+            await asyncio.sleep(0.001)
+        await asyncio.wait_for(manager.__aexit__(None, None, None), 0.5)
     finally:
         release.set()
     while not finished.is_set():
-        await asyncio.sleep(.001)
+        await asyncio.sleep(0.001)
     complete.assert_not_awaited()
 
 
@@ -268,7 +295,7 @@ async def test_shared_shutdown_budget_starts_on_stop_and_is_not_multiplied():
         await asyncio.Event().wait()
 
     managers = []
-    async with workers.worker_shutdown_budget(seconds=.03):
+    async with workers.worker_shutdown_budget(seconds=0.03):
         assert shutdown_budget.get().deadline is None
         for queue in ("collection", "classification", "search"):
             manager = workers.persisted_workers(
@@ -286,7 +313,7 @@ async def test_shared_shutdown_budget_starts_on_stop_and_is_not_multiplied():
             for manager in reversed(managers):
                 await manager.__aexit__(None, None, None)
 
-        await asyncio.wait_for(close(), .08)
+        await asyncio.wait_for(close(), 0.08)
 
 
 async def test_daemon_executor_does_not_join_blocked_call_at_process_exit():
@@ -313,8 +340,11 @@ async def test_search_logs_have_correlation_without_query(monkeypatch, caplog):
     caplog.set_level(logging.INFO, logger="collector.operations")
     with ThreadPoolExecutor(1) as executor:
         await run(item, executor)
-    records = [json.loads(record.message) for record in caplog.records
-               if record.name == "collector.operations"]
+    records = [
+        json.loads(record.message)
+        for record in caplog.records
+        if record.name == "collector.operations"
+    ]
     assert records and all(record["search_id"] == str(item["id"]) for record in records)
     assert "sensitive-query" not in caplog.text
 

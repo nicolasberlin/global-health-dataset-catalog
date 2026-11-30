@@ -20,39 +20,58 @@ from collector.llm.voting import run_voters
 def events(caplog, monkeypatch):
     monkeypatch.setattr(observability.logger, "propagate", True)
     caplog.set_level(logging.INFO, logger="collector.operations")
-    return lambda: [json.loads(record.message) for record in caplog.records
-                    if record.name == "collector.operations"]
+    return lambda: [
+        json.loads(record.message)
+        for record in caplog.records
+        if record.name == "collector.operations"
+    ]
 
 
 def client(request):
     return HTTPJSONLLMClient(
         LLMProviderConfig(
-            name="secret-provider", endpoint_url="https://example.org/secret-endpoint",
-            api_key_env_var="TEST_OPERATION_API_KEY", model_env_var="TEST_OPERATION_MODEL",
-            default_model="secret-model", request_body_builder=lambda payload, model: payload,
+            name="secret-provider",
+            endpoint_url="https://example.org/secret-endpoint",
+            api_key_env_var="TEST_OPERATION_API_KEY",
+            model_env_var="TEST_OPERATION_MODEL",
+            default_model="secret-model",
+            request_body_builder=lambda payload, model: payload,
             response_text_extractor=lambda payload: payload["output"],
         ),
-        api_key="secret-api-key", request=request,
+        api_key="secret-api-key",
+        request=request,
     )
 
 
-@pytest.mark.parametrize("outcome", [
-    "success", "timeout", "http_error", "network_error", "invalid_response",
-    "configuration_error",
-])
+@pytest.mark.parametrize(
+    "outcome",
+    [
+        "success",
+        "timeout",
+        "http_error",
+        "network_error",
+        "invalid_response",
+        "configuration_error",
+    ],
+)
 def test_provider_events_measure_and_redact(outcome, events, caplog, monkeypatch):
     clock = iter([10.0, 12.5])
     monkeypatch.setattr(observability, "monotonic", lambda: next(clock))
     errors = {
         "timeout": URLError(TimeoutError("secret-timeout")),
-        "http_error": HTTPError("https://secret-url", 500, "secret-error", {},
-                                BytesIO(b"secret-response")),
+        "http_error": HTTPError(
+            "https://secret-url", 500, "secret-error", {}, BytesIO(b"secret-response")
+        ),
         "network_error": URLError("secret-network"),
     }
-    request = Mock(return_value=BytesIO(
-        b"secret-invalid-json" if outcome == "invalid_response"
-        else json.dumps({"output": '{"text":"secret-response"}'}).encode(),
-    ), side_effect=errors.get(outcome))
+    request = Mock(
+        return_value=BytesIO(
+            b"secret-invalid-json"
+            if outcome == "invalid_response"
+            else json.dumps({"output": '{"text":"secret-response"}'}).encode(),
+        ),
+        side_effect=errors.get(outcome),
+    )
     provider = client(request)
     if outcome == "configuration_error":
         provider._api_key = None
@@ -65,8 +84,9 @@ def test_provider_events_measure_and_redact(outcome, events, caplog, monkeypatch
         else:
             with pytest.raises(ClassificationError):
                 provider.classify_request({"prompt": "secret-prompt"})
-    assert events() == [{"event": "provider_request", "outcome": outcome,
-                         "job_id": 12, "duration_seconds": 2.5}]
+    assert events() == [
+        {"event": "provider_request", "outcome": outcome, "job_id": 12, "duration_seconds": 2.5}
+    ]
     assert "secret" not in caplog.text
 
 
@@ -82,8 +102,10 @@ async def test_persistence_retry_recovery_and_failure_events(events, caplog):
             await sql_retries.persist_with_retry(AsyncMock(side_effect=ValueError("secret-db")))
     records = events()
     assert [(r["event"], r["outcome"]) for r in records] == [
-        ("persistence_retry", "retry"), ("persistence_finished", "success"),
-        ("persistence_duration", "success"), ("persistence_duration", "failed"),
+        ("persistence_retry", "retry"),
+        ("persistence_finished", "success"),
+        ("persistence_duration", "success"),
+        ("persistence_duration", "failed"),
     ]
     assert records[0]["retry_count"] == records[1]["retry_count"] == 1
     assert all(r["candidate_id"] == str(candidate_id) for r in records)
@@ -95,8 +117,12 @@ def test_parallel_votes_carry_context_without_leaking_it(events):
         return client(Mock(return_value=BytesIO(b'{"output":"{}"}'))).classify_request({})
 
     with observability.operation_context(job_id=1):
-        run_voters([("one", object()), ("two", object())], classify=classify,
-                   make_vote=lambda voter, result: result, handled_errors=(ValueError,))
+        run_voters(
+            [("one", object()), ("two", object())],
+            classify=classify,
+            make_vote=lambda voter, result: result,
+            handled_errors=(ValueError,),
+        )
     with observability.operation_context(job_id=2):
         classify(None)
     classify(None)
@@ -127,8 +153,13 @@ def test_queue_error_categories_are_allowlisted_and_search_context_is_scoped(eve
         observability.emit_event("worker_poll", outcome="failed", error_category="secret-exception")
     observability.emit_event("after_search", outcome="success")
     records = events()
-    assert records[0] == {"event": "worker_poll", "outcome": "failed", "queue": "search",
-                          "search_id": str(search_id), "error_category": "storage"}
+    assert records[0] == {
+        "event": "worker_poll",
+        "outcome": "failed",
+        "queue": "search",
+        "search_id": str(search_id),
+        "error_category": "storage",
+    }
     assert "error_category" not in records[1]
     assert "search_id" not in records[2] and "queue" not in records[2]
 
@@ -153,7 +184,8 @@ def test_broken_operation_stream_does_not_print_current_exception_traceback(monk
 
 
 def test_configured_handler_does_not_print_traceback_when_captured_stream_closes(
-    monkeypatch, capsys,
+    monkeypatch,
+    capsys,
 ):
     import io
 

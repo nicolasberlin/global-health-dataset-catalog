@@ -33,8 +33,10 @@ def main() -> int:
         asyncio.run(run_migrations(check_only=options.check))
     except Exception:
         emit_event("database_migration", outcome="failed")
-        print("Database schema operation failed; check database access and ownership.",
-              file=sys.stderr)
+        print(
+            "Database schema operation failed; check database access and ownership.",
+            file=sys.stderr,
+        )
         return 1
     emit_event("database_migration", outcome="success")
     print(f"Database schema {CURRENT_SCHEMA_VERSION} verified.")

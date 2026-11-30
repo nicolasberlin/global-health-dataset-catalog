@@ -60,7 +60,8 @@ async def get_collected_datasets(dataset_ids: list[int]) -> list[CollectedDatase
     async with _require_database_pool().connection() as connection:
         await _require_current_schema(connection)
         rows = await _fetchall(
-            connection, "SELECT * FROM collected_datasets WHERE id = ANY(%s) ORDER BY id DESC",
+            connection,
+            "SELECT * FROM collected_datasets WHERE id = ANY(%s) ORDER BY id DESC",
             (dataset_ids,),
         )
         return await _datasets_with_distributions(connection, rows)
@@ -79,8 +80,9 @@ async def _datasets_with_distributions(connection, dataset_rows) -> list[Collect
     by_id: dict[int, list[Row]] = {}
     for row in rows:
         by_id.setdefault(int(row["dataset_id"]), []).append(row)
-    return [_collected_dataset_from_rows(row, by_id.get(int(row["id"]), []))
-            for row in dataset_rows]
+    return [
+        _collected_dataset_from_rows(row, by_id.get(int(row["id"]), [])) for row in dataset_rows
+    ]
 
 
 async def _save_collected_dataset(
@@ -95,10 +97,13 @@ async def _save_collected_dataset(
     distributions before reloading the stored aggregate.
     """
 
-    dataset = replace(dataset, metadata_provenance={
-        **metadata_evidence(dataset, kind="collection", source_url=source_url),
-        **dataset.metadata_provenance,
-    })
+    dataset = replace(
+        dataset,
+        metadata_provenance={
+            **metadata_evidence(dataset, kind="collection", source_url=source_url),
+            **dataset.metadata_provenance,
+        },
+    )
     dataset_row = await _upsert_collected_dataset(connection, source_url, dataset)
     dataset_id = int(dataset_row["id"])
     await _insert_dataset_discovery_observation(
@@ -217,7 +222,9 @@ async def _upsert_collected_dataset(
             _serialize_geography(dataset.geography),
             dataset.discovery_method,
             _serialize_signals(dataset.dataset_signals),
-            dataset.date_of_publication, dataset.sharing_license, dataset.doi,
+            dataset.date_of_publication,
+            dataset.sharing_license,
+            dataset.doi,
             _serialize_signals(dataset.metadata_provenance),
             _serialize_signals(dataset.record_identity),
         ),
@@ -280,19 +287,19 @@ def _collected_dataset_from_rows(
         sharing_license=str(dataset_row["sharing_license"]),
         doi=str(dataset_row["doi"]),
         metadata_provenance=_deserialize_signals(
-            dataset_row["metadata_provenance"], "collected_datasets.metadata_provenance",
+            dataset_row["metadata_provenance"],
+            "collected_datasets.metadata_provenance",
         ),
         record_identity=_deserialize_signals(
-            dataset_row["record_identity"], "collected_datasets.record_identity",
+            dataset_row["record_identity"],
+            "collected_datasets.record_identity",
         ),
         title=str(dataset_row["title"]),
         description=str(dataset_row["description"]),
         publisher=str(dataset_row["publisher"]),
         hosting_platform=str(dataset_row["hosting_platform"]),
         uploader=str(dataset_row["uploader"]),
-        geography=tuple(
-            _deserialize_geography(dataset_row["geography"])
-        ),
+        geography=tuple(_deserialize_geography(dataset_row["geography"])),
         dataset_signals=_deserialize_signals(
             dataset_row["dataset_signals"],
             "collected_datasets.dataset_signals",

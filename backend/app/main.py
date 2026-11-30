@@ -55,8 +55,10 @@ async def ready(request: Request) -> JSONResponse:
             available = bool(app.state.ready) and workers_ready()
             if getattr(app.state, "runtime_enforced", False):
                 available = (
-                    available and ownership is not None
-                    and app.state.ownership is ownership and ownership.healthy
+                    available
+                    and ownership is not None
+                    and app.state.ownership is ownership
+                    and ownership.healthy
                 )
         except Exception:
             # Public probes must never expose configuration, connection or error text.
@@ -91,7 +93,9 @@ def create_app(*, app_lifespan=lifespan) -> FastAPI:
     application.add_exception_handler(LockNotAvailable, database_timeout)
     application.add_api_route("/health", health, methods=["GET"])
     application.add_api_route(
-        "/ready", ready, methods=["GET"],
+        "/ready",
+        ready,
+        methods=["GET"],
         responses={503: {"description": "Temporarily unavailable"}},
     )
     configure_access_openapi(application)

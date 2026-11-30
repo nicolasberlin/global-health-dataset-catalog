@@ -26,7 +26,8 @@ from collector.diagnostics import Diagnostic
 
 
 async def claim_candidate_classification(
-    *, claim_token: UUID | None = None,
+    *,
+    claim_token: UUID | None = None,
 ) -> dict[str, object] | None:
     """Internal worker claim; ownership comes from the persisted search session."""
 
@@ -47,7 +48,8 @@ async def claim_candidate_classification(
                 )
                 return (
                     {**_repository_candidate_to_dict(row), "owner_id": str(row["owner_id"])}
-                    if row else None
+                    if row
+                    else None
                 )
             row = await _fetchone(
                 connection,
@@ -69,7 +71,11 @@ async def claim_candidate_classification(
             )
             if row is not None:
                 await record_worker_claim(
-                    connection, claim_token, "classification", row["id"], row["updated_at"],
+                    connection,
+                    claim_token,
+                    "classification",
+                    row["id"],
+                    row["updated_at"],
                 )
     if row is None:
         return None
@@ -81,7 +87,8 @@ async def _complete_candidate_classification(
     candidate_id: UUID,
     owner_id: str,
     classification: RepositoryClassification,
-    *, expected_updated_at: datetime | None = None,
+    *,
+    expected_updated_at: datetime | None = None,
 ) -> dict[str, object] | None:
     """Persist a decision within the transaction that also reserves its collection."""
 
@@ -122,7 +129,9 @@ async def fail_candidate_classification(
     candidate_id: UUID,
     owner_id: str,
     error: str,
-    *, errors: list[dict] | None = None, expected_updated_at: datetime | None = None,
+    *,
+    errors: list[dict] | None = None,
+    expected_updated_at: datetime | None = None,
 ) -> dict[str, object] | None:
     """Record an operational classifier failure without treating it as rejection."""
 
@@ -148,10 +157,14 @@ async def fail_candidate_classification(
               AND (%s::timestamptz IS NULL OR candidate.updated_at = %s)
             RETURNING {_RETURNING_CANDIDATE_COLUMNS}
             """,
-            (normalized_error, _jsonb(errors or [Diagnostic("processing_failed",
-                                                          "classification").to_dict()]),
-             candidate_id, validate_owner_id(owner_id),
-             expected_updated_at, expected_updated_at),
+            (
+                normalized_error,
+                _jsonb(errors or [Diagnostic("processing_failed", "classification").to_dict()]),
+                candidate_id,
+                validate_owner_id(owner_id),
+                expected_updated_at,
+                expected_updated_at,
+            ),
         )
     if row is None:
         if expected_updated_at is not None:

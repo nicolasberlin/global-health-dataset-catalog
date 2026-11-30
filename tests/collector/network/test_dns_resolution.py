@@ -35,7 +35,10 @@ def pool(monkeypatch):
 @pytest.mark.parametrize("connect", [_connect_public, _connect_with_deadline])
 @pytest.mark.parametrize("collection_seconds", [None, 0.05])
 def test_blocked_lookup_returns_at_deadline_and_late_result_never_connects(
-    monkeypatch, pool, connect, collection_seconds,
+    monkeypatch,
+    pool,
+    connect,
+    collection_seconds,
 ):
     started, release = threading.Event(), threading.Event()
     create_socket = Mock(side_effect=AssertionError("A late lookup cannot create a socket"))
@@ -205,19 +208,30 @@ def test_resolver_preserves_all_getaddrinfo_arguments(monkeypatch, pool):
     lookup = Mock(return_value=[address("2606:4700:4700::1111")])
     monkeypatch.setattr(resolver.socket, "getaddrinfo", lookup)
     result = resolver.resolve_addresses(
-        "public.example", 443, socket.AF_UNSPEC, socket.SOCK_STREAM,
-        proto=socket.IPPROTO_TCP, flags=socket.AI_ADDRCONFIG, timeout=1,
+        "public.example",
+        443,
+        socket.AF_UNSPEC,
+        socket.SOCK_STREAM,
+        proto=socket.IPPROTO_TCP,
+        flags=socket.AI_ADDRCONFIG,
+        timeout=1,
     )
     assert result == [address("2606:4700:4700::1111")]
     lookup.assert_called_once_with(
-        "public.example", 443, socket.AF_UNSPEC, socket.SOCK_STREAM,
-        proto=socket.IPPROTO_TCP, flags=socket.AI_ADDRCONFIG,
+        "public.example",
+        443,
+        socket.AF_UNSPEC,
+        socket.SOCK_STREAM,
+        proto=socket.IPPROTO_TCP,
+        flags=socket.AI_ADDRCONFIG,
     )
 
 
 @pytest.mark.parametrize("ip", ["127.0.0.1", "::1"])
 def test_trusted_transport_preserves_internal_resolution_and_numeric_connection(
-    monkeypatch, pool, ip,
+    monkeypatch,
+    pool,
+    ip,
 ):
     connection = Mock()
     lookup = Mock(return_value=[address(ip, 8080)])

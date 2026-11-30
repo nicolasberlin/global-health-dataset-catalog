@@ -77,9 +77,12 @@ async def _accept_repository_candidate(database, candidate_id, owner_id=TEST_OWN
     async with db_connection._require_database_pool().connection() as connection:
         async with connection.transaction():
             return await _complete_candidate_classification(
-                connection, candidate_id, owner_id,
+                connection,
+                candidate_id,
+                owner_id,
                 RepositoryClassification(
-                    relevance_label="relevant", reason="The metadata matches the query.",
+                    relevance_label="relevant",
+                    reason="The metadata matches the query.",
                     ensemble={},
                 ),
             )

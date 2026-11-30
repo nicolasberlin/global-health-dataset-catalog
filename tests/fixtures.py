@@ -43,8 +43,7 @@ def test_database_url() -> str:
             pass
     except psycopg.OperationalError as exception:
         pytest.fail(
-            "TEST_DATABASE_URL is set, but PostgreSQL is not reachable: "
-            f"{exception}",
+            f"TEST_DATABASE_URL is set, but PostgreSQL is not reachable: {exception}",
             pytrace=False,
         )
 

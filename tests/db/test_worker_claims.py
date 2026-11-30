@@ -115,7 +115,9 @@ async def enqueue(database, queue):
 @pytest.mark.parametrize("queue", QUEUES)
 @pytest.mark.parametrize("replay", [False, True])
 async def test_replacement_generation_rejects_old_claims_before_monitor_detects_loss(
-    database, queue, replay,
+    database,
+    queue,
+    replay,
 ):
     await database.init_database()
     item = await enqueue(database, queue)
@@ -192,7 +194,7 @@ async def test_replacement_waits_for_inflight_claim_commit_before_recovery(datab
                     )
                     if rows and rows[0]["wait_event_type"] == "Lock":
                         return
-                    await asyncio.sleep(.01)
+                    await asyncio.sleep(0.01)
 
             await asyncio.wait_for(wait_for_generation_lock(), 2)
             assert not active.is_set()
@@ -219,8 +221,6 @@ async def fail(database, queue, item):
         await database.fail_candidate_classification(item["id"], "alice", "Interrupted.")
     else:
         await database.mark_collection_job_error(item["id"], "Interrupted.")
-
-
 
 
 @pytest.mark.parametrize("queue", QUEUES)
@@ -324,8 +324,6 @@ async def test_empty_poll_does_not_accumulate_receipts(database, queue):
     item = await enqueue(database, queue)
     assert (await claim_for(queue)(claim_token=token))["id"] == item["id"]
     assert len(await receipts(queue)) == 1
-
-
 
 
 @pytest.mark.parametrize("queue", ("classification", "collection"))

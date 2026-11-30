@@ -23,19 +23,28 @@ REPAIRABLE_STORAGE_STATES = {"53100", "53200", "53400", "57014", "58000", "58030
 
 
 def _retryable(exception: Exception, *, retry_storage_failures: bool) -> bool:
-    if not isinstance(exception, (OperationalError, InterfaceError, PoolTimeout,
-                                  SerializationFailure, DeadlockDetected)):
+    if not isinstance(
+        exception,
+        (OperationalError, InterfaceError, PoolTimeout, SerializationFailure, DeadlockDetected),
+    ):
         return False
     state = exception.sqlstate
-    return not state or state.startswith("08") or state in TRANSIENT_SQL_STATES or (
-        retry_storage_failures and state in REPAIRABLE_STORAGE_STATES
+    return (
+        not state
+        or state.startswith("08")
+        or state in TRANSIENT_SQL_STATES
+        or (retry_storage_failures and state in REPAIRABLE_STORAGE_STATES)
     )
 
 
 async def persist_with_retry(
-    operation: Callable[[], Awaitable[T]], *, initial_delay: float = 1.0,
-    max_delay: float = 30.0, log_operation: bool = True,
-    stop: asyncio.Event | None = None, retry_storage_failures: bool = False,
+    operation: Callable[[], Awaitable[T]],
+    *,
+    initial_delay: float = 1.0,
+    max_delay: float = 30.0,
+    log_operation: bool = True,
+    stop: asyncio.Event | None = None,
+    retry_storage_failures: bool = False,
     retry_unexpected: bool = False,
     event_sink=emit_event,
 ) -> T:
@@ -57,6 +66,7 @@ async def persist_with_retry(
                 ApplicationLockLost,
                 require_application_ownership,
             )
+
             require_application_ownership()
             if stop is not None and stop.is_set():
                 raise asyncio.CancelledError()
@@ -83,9 +93,13 @@ async def persist_with_retry(
                     blocked = True
                 retry_count += 1
                 pause = random.uniform(delay / 2, delay)
-                event_sink("persistence_retry", outcome="blocked" if degraded else "retry",
-                           retry_count=retry_count, delay_seconds=pause,
-                           error_category="storage" if degraded else "database_transient")
+                event_sink(
+                    "persistence_retry",
+                    outcome="blocked" if degraded else "retry",
+                    retry_count=retry_count,
+                    delay_seconds=pause,
+                    error_category="storage" if degraded else "database_transient",
+                )
                 if stop is None:
                     await asyncio.sleep(pause)
                 else:

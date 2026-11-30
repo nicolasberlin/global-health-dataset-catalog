@@ -45,15 +45,19 @@ def clock(monkeypatch):
 @pytest.mark.parametrize("status", [301, 302, 303, 307, 308])
 @pytest.mark.parametrize("expired", [False, True])
 def test_llm_redirect_never_forwards_credentials_and_closes_body(
-    monkeypatch, clock, status, expired,
+    monkeypatch,
+    clock,
+    status,
+    expired,
 ):
     requests = []
     responses = []
 
     class RedirectingTransport(HTTPSHandler):
         def https_open(self, request):
-            requests.append((request.full_url, request.get_method(),
-                             request.get_header("Authorization")))
+            requests.append(
+                (request.full_url, request.get_method(), request.get_header("Authorization"))
+            )
             headers = Message()
             headers["Location"] = "https://other.example/collect-key"
             response = addinfourl(io.BytesIO(b"redirect"), headers, request.full_url, status)

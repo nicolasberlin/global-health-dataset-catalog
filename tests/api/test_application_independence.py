@@ -56,6 +56,7 @@ assert not any(name == 'interface_web' or name.startswith('interface_web.') for 
     )
     assert result.returncode == 0, result.stderr
 
+
 @pytest.mark.anyio
 async def test_readiness_belongs_to_the_requested_application(monkeypatch):
     monkeypatch.setattr(main, "workers_ready", lambda: True)

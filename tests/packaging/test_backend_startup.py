@@ -71,7 +71,6 @@ SERVER_PROBE = INSTALLED_IMPORT_PROBE + dedent("""
 """)
 
 
-
 def test_installed_server_starts_without_frontend_or_search_lab(tmp_path):
     docker, wheel = build_backend_wheel(tmp_path)
     with disposable_postgres(docker, tmp_path) as network:

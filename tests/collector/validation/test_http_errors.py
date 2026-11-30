@@ -21,11 +21,14 @@ def clock(monkeypatch):
     return now
 
 
-@pytest.mark.parametrize("failure", [TimeoutError("slow body"),
-                                     URLError("body disconnected"), OSError("reset")])
+@pytest.mark.parametrize(
+    "failure", [TimeoutError("slow body"), URLError("body disconnected"), OSError("reset")]
+)
 @pytest.mark.parametrize("budgeted", [False, True])
 def test_http_error_body_read_failure_is_unconfirmed_and_closed(
-    monkeypatch, failure, budgeted,
+    monkeypatch,
+    failure,
+    budgeted,
 ):
     class BrokenBody(io.BytesIO):
         def read(self, *args):
@@ -39,7 +42,8 @@ def test_http_error_body_read_failure_is_unconfirmed_and_closed(
         raise HTTPError(DATA_URL, 403, "Forbidden", {}, body)
 
     monkeypatch.setattr(
-        "collector.collection.validation.distributions.open_public_http_url", request,
+        "collector.collection.validation.distributions.open_public_http_url",
+        request,
     )
     with collection_budget(seconds=5) if budgeted else nullcontext():
         result = probe_url(DATA_URL, "GET", 1, 100)
@@ -52,7 +56,11 @@ def test_http_error_body_read_failure_is_unconfirmed_and_closed(
 @pytest.mark.parametrize("headers", [None, {"Content-Type": "text/html"}])
 @pytest.mark.parametrize("budgeted", [False, True])
 def test_bodyless_http_error_retains_probe_metadata(
-    monkeypatch, method, max_bytes, headers, budgeted,
+    monkeypatch,
+    method,
+    max_bytes,
+    headers,
+    budgeted,
 ):
     final_url = "https://data.example/permission"
 
@@ -60,7 +68,8 @@ def test_bodyless_http_error_retains_probe_metadata(
         raise HTTPError(final_url, 403, "Forbidden", headers, None)
 
     monkeypatch.setattr(
-        "collector.collection.validation.distributions.open_public_http_url", request,
+        "collector.collection.validation.distributions.open_public_http_url",
+        request,
     )
     with collection_budget(seconds=5) if budgeted else nullcontext():
         result = probe_url(DATA_URL, method, 1, max_bytes)
@@ -84,7 +93,8 @@ def test_http_error_read_timeout_at_deadline_preserves_budget_failure(monkeypatc
         raise HTTPError(DATA_URL, 403, "Forbidden", {}, body)
 
     monkeypatch.setattr(
-        "collector.collection.validation.distributions.open_public_http_url", request,
+        "collector.collection.validation.distributions.open_public_http_url",
+        request,
     )
     with collection_budget(seconds=5), pytest.raises(CollectionBudgetExceeded):
         probe_url(DATA_URL, "GET", 10, 100)

@@ -33,8 +33,12 @@ def configure_operational_logging() -> None:
 
 
 def emit_event(
-    event: str, *, outcome: str, duration_seconds: float | None = None,
-    retry_count: int | None = None, delay_seconds: float | None = None,
+    event: str,
+    *,
+    outcome: str,
+    duration_seconds: float | None = None,
+    retry_count: int | None = None,
+    delay_seconds: float | None = None,
     error_category: str | None = None,
 ) -> None:
     """Only accept bounded measurements, categories and internal correlation IDs.
@@ -47,7 +51,8 @@ def emit_event(
         if error_category in {"storage", "database_transient", "execution", "persistence"}:
             record["error_category"] = error_category
         for name, value in (
-            ("duration_seconds", duration_seconds), ("retry_count", retry_count),
+            ("duration_seconds", duration_seconds),
+            ("retry_count", retry_count),
             ("delay_seconds", delay_seconds),
         ):
             if value is not None:
@@ -59,12 +64,16 @@ def emit_event(
 
 @contextmanager
 def operation_context(*, job_id=None, candidate_id=None, search_id=None, queue=None):
-    values = {key: value for key, value in (
-        ("job_id", job_id),
-        ("candidate_id", str(candidate_id) if candidate_id is not None else None),
-        ("search_id", str(search_id) if search_id is not None else None),
-        ("queue", queue if queue in {"search", "classification", "collection"} else None),
-    ) if value is not None}
+    values = {
+        key: value
+        for key, value in (
+            ("job_id", job_id),
+            ("candidate_id", str(candidate_id) if candidate_id is not None else None),
+            ("search_id", str(search_id) if search_id is not None else None),
+            ("queue", queue if queue in {"search", "classification", "collection"} else None),
+        )
+        if value is not None
+    }
     token = _context.set({**(_context.get() or {}), **values})
     try:
         yield
@@ -83,5 +92,6 @@ def measure_operation(event: str):
             result["outcome"] = "failed"
         raise
     finally:
-        emit_event(event, outcome=result["outcome"],
-                   duration_seconds=max(0.0, monotonic() - started))
+        emit_event(
+            event, outcome=result["outcome"], duration_seconds=max(0.0, monotonic() - started)
+        )

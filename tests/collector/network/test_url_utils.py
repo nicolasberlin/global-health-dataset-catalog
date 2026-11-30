@@ -49,10 +49,13 @@ def test_collected_url_normalization_is_stable():
 
 
 def test_select_dataset_url_accepts_same_hostname_canonical():
-    assert select_dataset_url(
-        "https://example.org/catalog/page",
-        "https://example.org:8443/dataset",
-    ) == "https://example.org:8443/dataset"
+    assert (
+        select_dataset_url(
+            "https://example.org/catalog/page",
+            "https://example.org:8443/dataset",
+        )
+        == "https://example.org:8443/dataset"
+    )
 
 
 @pytest.mark.parametrize(
@@ -65,7 +68,10 @@ def test_select_dataset_url_accepts_same_hostname_canonical():
     ],
 )
 def test_select_dataset_url_falls_back_for_untrusted_canonical(canonical_href):
-    assert select_dataset_url(
-        "https://example.org/catalog/page",
-        canonical_href,
-    ) == "https://example.org/catalog/page"
+    assert (
+        select_dataset_url(
+            "https://example.org/catalog/page",
+            canonical_href,
+        )
+        == "https://example.org/catalog/page"
+    )

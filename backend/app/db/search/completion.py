@@ -148,12 +148,24 @@ async def _complete_search_session(
                   local_result_count, discovery_complete,
                   created_at, updated_at, finished_at
         """,
-        (origin, status, normalized_error,
-         _jsonb(errors or ([Diagnostic("processing_failed", "search").to_dict()]
-                          if status == "error" else [])),
-         local_result_count,
-         discovery_complete if discovery_complete is not None else status == "completed",
-         _jsonb(warnings or []), search_id, validate_owner_id(owner_id)),
+        (
+            origin,
+            status,
+            normalized_error,
+            _jsonb(
+                errors
+                or (
+                    [Diagnostic("processing_failed", "search").to_dict()]
+                    if status == "error"
+                    else []
+                )
+            ),
+            local_result_count,
+            discovery_complete if discovery_complete is not None else status == "completed",
+            _jsonb(warnings or []),
+            search_id,
+            validate_owner_id(owner_id),
+        ),
     )
 
 
@@ -197,9 +209,11 @@ async def complete_search_session_with_repository_candidates(
                 owner_id,
                 candidates,
             )
-            await reserve_work(connection, admission, amount=sum(
-                row["classification_status"] == "pending" for row in rows
-            ))
+            await reserve_work(
+                connection,
+                admission,
+                amount=sum(row["classification_status"] == "pending" for row in rows),
+            )
             session_row = await _complete_search_session(
                 connection,
                 search_id,

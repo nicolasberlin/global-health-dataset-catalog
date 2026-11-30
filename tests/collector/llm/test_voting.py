@@ -54,6 +54,7 @@ def test_voters_run_concurrently_but_keep_configured_order(kind):
             completion_order.append(index)
             finished[index].set()
             return _classification(kind, reason=f"reason {index}")
+
         return classify
 
     voters = [(f"voter_{i}", _Classifier(callback(i))) for i in range(3)]
@@ -62,7 +63,9 @@ def test_voters_run_concurrently_but_keep_configured_order(kind):
     assert completion_order == [2, 1, 0]
     assert result.accepted is True
     assert [vote["voter_id"] for vote in summary["voters"]] == [
-        "voter_0", "voter_1", "voter_2",
+        "voter_0",
+        "voter_1",
+        "voter_2",
     ]
     assert summary["decision_voter_ids"] == ["voter_0", "voter_1", "voter_2"]
     if kind == "repository":
@@ -115,9 +118,16 @@ def test_repository_rejection_tie_uses_conservative_label():
     voters = [
         ("relevant", _Classifier(lambda: RepositoryClassification("relevant", "match"))),
         ("negative", _Classifier(lambda: RepositoryClassification("not_relevant", "mismatch"))),
-        ("uncertain", _Classifier(lambda: RepositoryClassification(
-            "insufficient_information", "missing geography", ["geography"],
-        ))),
+        (
+            "uncertain",
+            _Classifier(
+                lambda: RepositoryClassification(
+                    "insufficient_information",
+                    "missing geography",
+                    ["geography"],
+                )
+            ),
+        ),
     ]
     result, summary = _classify("repository", voters)
 
@@ -140,8 +150,10 @@ def test_cancelled_ensemble_cannot_start_a_new_model_invocation():
     try:
         with pytest.raises(ExecutionStopped):
             run_voters(
-                [("a", object()), ("b", object())], classify=classify,
-                make_vote=lambda voter, decision: decision, handled_errors=(ValueError,),
+                [("a", object()), ("b", object())],
+                classify=classify,
+                make_vote=lambda voter, decision: decision,
+                handled_errors=(ValueError,),
             )
     finally:
         execution_control.reset(token)
@@ -166,7 +178,12 @@ class _AcceptanceVote:
     ],
 )
 def test_shared_ensemble_preserves_threshold_decisions_and_summary_contract(
-    decisions, minimum_accept_votes, minimum_successful_votes, accepted, reason, supporting,
+    decisions,
+    minimum_accept_votes,
+    minimum_successful_votes,
+    accepted,
+    reason,
+    supporting,
 ):
     ensemble = VotingEnsemble(
         [(str(index), decision) for index, decision in enumerate(decisions)],
@@ -229,5 +246,6 @@ def test_shared_ensemble_preserves_incomplete_vote_errors_and_diagnostic_order()
         "Failures: timeout: timed out; invalid: bad JSON"
     )
     assert [(item.code, item.voter_id) for item in caught.value.diagnostics] == [
-        ("llm_timeout", "timeout"), ("llm_invalid_response", "invalid"),
+        ("llm_timeout", "timeout"),
+        ("llm_invalid_response", "invalid"),
     ]

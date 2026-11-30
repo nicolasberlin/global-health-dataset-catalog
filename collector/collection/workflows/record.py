@@ -75,9 +75,11 @@ def collect_record(
         None
         if custom_html
         else partial(
-            fetch_record_json, timeout=config.record_request_timeout_seconds,
+            fetch_record_json,
+            timeout=config.record_request_timeout_seconds,
             max_attempts=config.record_max_attempts,
-            max_retry_wait=config.record_retry_max_wait_seconds, user_agent=config.user_agent,
+            max_retry_wait=config.record_retry_max_wait_seconds,
+            user_agent=config.user_agent,
         )
     )
     validate = validate or partial(
@@ -124,7 +126,11 @@ def collect_record(
                 check_collection_budget()
                 if method == api_method:
                     payload = _fetch_record_metadata(
-                        url, selection, api_url, fetch_json, attempt,
+                        url,
+                        selection,
+                        api_url,
+                        fetch_json,
+                        attempt,
                     )
                     phase = "normalize"
                     try:
@@ -167,8 +173,10 @@ def collect_record(
                 coverage["discovery"] = resolved.discovery_coverage
                 coverage["discovered"] = max(int(coverage["discovered"]), len(resources))
                 if not resources:
-                    if (resolved.snapshot is not None
-                            and resolved.snapshot.dataset_metadata_ambiguous):
+                    if (
+                        resolved.snapshot is not None
+                        and resolved.snapshot.dataset_metadata_ambiguous
+                    ):
                         raise ExtractionError(
                             "Dataset identity remains ambiguous.",
                             code="dataset_identity_ambiguous",
@@ -183,16 +191,24 @@ def collect_record(
                     continue
                 phase = "classify"
                 dataset = classify_resolution(
-                    resolved, resources, config, classifier,
+                    resolved,
+                    resources,
+                    config,
+                    classifier,
                     record_url=url if selection else None,
                     known_record=known_record,
-                    record_identity=(to_strategy_result(known_record, method).page.record_identity
-                                     if known_record else reference_identity),
+                    record_identity=(
+                        to_strategy_result(known_record, method).page.record_identity
+                        if known_record
+                        else reference_identity
+                    ),
                 )
                 if dataset is not None and known_record is not None:
                     dataset = replace(
-                        dataset, record_identity=to_strategy_result(
-                            known_record, method,
+                        dataset,
+                        record_identity=to_strategy_result(
+                            known_record,
+                            method,
                         ).page.record_identity,
                     )
                 if dataset is None:
@@ -203,8 +219,12 @@ def collect_record(
                 phase = "validate"
 
                 selected = _validate_record_resources(
-                    resources, config, browser.validate if method == "browser" else validate,
-                    attempt=attempt, check_state=check_state, coverage=coverage,
+                    resources,
+                    config,
+                    browser.validate if method == "browser" else validate,
+                    attempt=attempt,
+                    check_state=check_state,
+                    coverage=coverage,
                     context="browser" if method == "browser" else "http",
                 )
                 retained, validations = selected.resources, selected.validations
@@ -249,8 +269,9 @@ def collect_record(
                 # A pending provider deadline also applies to HTML/browser requests
                 # to this repository; a fallback must not bypass Retry-After.
                 if any(
-                    item.retry_at and datetime.fromisoformat(item.retry_at)
-                    > datetime.now(timezone.utc) for item in exc.diagnostics
+                    item.retry_at
+                    and datetime.fromisoformat(item.retry_at) > datetime.now(timezone.utc)
+                    for item in exc.diagnostics
                 ):
                     break
             except PageFetchError as exc:
@@ -260,8 +281,10 @@ def collect_record(
                     attempt.http_status = cause.code
                     code = "repository_http_error"
                 elif isinstance(cause, (URLError, OSError)):
-                    code = "repository_timeout" if is_timeout_error(cause) else (
-                        "repository_network_error"
+                    code = (
+                        "repository_timeout"
+                        if is_timeout_error(cause)
+                        else ("repository_network_error")
                     )
                 blocked = code in {"verification_unconfirmed", "access_restricted"}
                 attempt.status, attempt.code = "blocked" if blocked else "failed", code
@@ -271,8 +294,14 @@ def collect_record(
                 cause = exc.__cause__
                 if isinstance(cause, HTTPError):
                     attempt.http_status = cause.code
-                code = "repository_http_error" if isinstance(cause, HTTPError) else (
-                    "repository_network_error" if isinstance(exc, OSError) else "processing_failed"
+                code = (
+                    "repository_http_error"
+                    if isinstance(cause, HTTPError)
+                    else (
+                        "repository_network_error"
+                        if isinstance(exc, OSError)
+                        else "processing_failed"
+                    )
                 )
                 attempt.status, attempt.code = "failed", code
                 attempt.failure_phase = phase
@@ -290,8 +319,13 @@ def collect_record(
                 if observe:
                     observe(index, asdict(attempt))
         return _build_collection_result(
-            datasets, analyzed=analyzed, rejected=rejected, failed_checks=failed_checks,
-            unresolved=unresolved, attempts=attempts, coverage=coverage,
+            datasets,
+            analyzed=analyzed,
+            rejected=rejected,
+            failed_checks=failed_checks,
+            unresolved=unresolved,
+            attempts=attempts,
+            coverage=coverage,
         )
 
 
@@ -342,7 +376,10 @@ def _fetch_record_metadata(
         evidence, request_count = {}, [0]
 
         def related_json(
-            metadata_url, *, evidence=evidence, request_count=request_count,
+            metadata_url,
+            *,
+            evidence=evidence,
+            request_count=request_count,
         ):
             try:
                 result = fetch_json(metadata_url)
@@ -352,7 +389,8 @@ def _fetch_record_metadata(
                 raise
             if isinstance(result, JsonResponse):
                 evidence.update(
-                    http_status=result.http_status, final_url=result.final_url,
+                    http_status=result.http_status,
+                    final_url=result.final_url,
                 )
                 request_count[0] += result.request_attempts
             else:
@@ -368,7 +406,9 @@ def _fetch_record_metadata(
             if isinstance(exc.__cause__, HTTPError):
                 raise  # Preserve legacy injected transport failures.
             error = CollectionMetadataError(
-                "repository_metadata_invalid", "normalize", **evidence,
+                "repository_metadata_invalid",
+                "normalize",
+                **evidence,
             )
             error.request_attempts = request_count[0] or None
             raise error from exc
@@ -400,6 +440,7 @@ def _validate_record_resources(
     The shared check state enforces limits across methods; coverage records
     completed checks even if a later validation raises.
     """
+
     def record_check(resource, validation, *, attempt=attempt):
         key = str(resource.signals.get("resource_key") or resource.url)
         attempt.checks.append(
@@ -415,7 +456,12 @@ def _validate_record_resources(
         coverage["checked"] = check_state.checked
 
     return retain_validated_resources(
-        resources, config, validate, state=check_state, context=context, on_check=record_check,
+        resources,
+        config,
+        validate,
+        state=check_state,
+        context=context,
+        on_check=record_check,
     )
 
 

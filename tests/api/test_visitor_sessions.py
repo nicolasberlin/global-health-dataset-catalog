@@ -70,8 +70,13 @@ async def test_cookie_bootstrap_reuses_identity_and_does_not_extend_expiration(p
         assert created.content == b""
         assert created.headers["cache-control"] == "no-store"
         cookie = created.headers["set-cookie"]
-        for attribute in ("HttpOnly", "Secure", "SameSite=lax", "Path=/",
-                          f"Max-Age={SESSION_MAX_AGE_SECONDS}"):
+        for attribute in (
+            "HttpOnly",
+            "Secure",
+            "SameSite=lax",
+            "Path=/",
+            f"Max-Age={SESSION_MAX_AGE_SECONDS}",
+        ):
             assert attribute in cookie
         assert "Domain=" not in cookie
         assert SECRET not in cookie
@@ -105,12 +110,17 @@ async def test_foreign_or_missing_origin_cannot_issue_cookies_or_start_work(publ
         assert rejected.status_code == 403
 
 
-@pytest.mark.parametrize("cookie", [
-    "visitor:chosen-by-the-browser",
-    "invalid.signature",
-    "x" * 513,
-    new_visitor_cookie(VisitorSessionSettings(secret="a-different-signing-secret", origin=ORIGIN)),
-])
+@pytest.mark.parametrize(
+    "cookie",
+    [
+        "visitor:chosen-by-the-browser",
+        "invalid.signature",
+        "x" * 513,
+        new_visitor_cookie(
+            VisitorSessionSettings(secret="a-different-signing-secret", origin=ORIGIN)
+        ),
+    ],
+)
 async def test_invalid_cookie_is_rejected_and_only_bootstrap_can_replace_it(public_api, cookie):
     async with browser(public_api) as client:
         headers = {"Cookie": f"{SESSION_COOKIE_NAME}={cookie}", "Origin": ORIGIN}
@@ -153,7 +163,8 @@ async def test_public_identity_uses_only_the_cookie_when_authorization_is_presen
         assert response.status_code == 200
         assert response.json() == identity
         forbidden = await client.post(
-            "/identity", headers={**headers, "Origin": "https://other.example"},
+            "/identity",
+            headers={**headers, "Origin": "https://other.example"},
         )
         assert forbidden.status_code == 403
 
@@ -175,19 +186,22 @@ async def test_default_local_mode_does_not_accept_remote_visitor_cookie(public_a
         assert (await client.post("/session", headers={"Origin": ORIGIN})).status_code == 404
 
 
-@pytest.mark.parametrize(("name", "value"), [
-    ("API_SESSION_SECRET", ""),
-    ("API_SESSION_SECRET", "short"),
-    ("API_SESSION_SECRET", " " + SECRET),
-    ("API_PUBLIC_ORIGIN", ""),
-    ("API_PUBLIC_ORIGIN", "http://health.example"),
-    ("API_PUBLIC_ORIGIN", "https://health.example/path"),
-    ("API_PUBLIC_ORIGIN", "https://user@health.example"),
-    ("API_PUBLIC_ORIGIN", "https://@health.example"),
-    ("API_PUBLIC_ORIGIN", "https://health.example:invalid"),
-    ("API_PUBLIC_ORIGIN", "https://health.example\n"),
-    ("API_AUTH_MODE", "unknown"),
-])
+@pytest.mark.parametrize(
+    ("name", "value"),
+    [
+        ("API_SESSION_SECRET", ""),
+        ("API_SESSION_SECRET", "short"),
+        ("API_SESSION_SECRET", " " + SECRET),
+        ("API_PUBLIC_ORIGIN", ""),
+        ("API_PUBLIC_ORIGIN", "http://health.example"),
+        ("API_PUBLIC_ORIGIN", "https://health.example/path"),
+        ("API_PUBLIC_ORIGIN", "https://user@health.example"),
+        ("API_PUBLIC_ORIGIN", "https://@health.example"),
+        ("API_PUBLIC_ORIGIN", "https://health.example:invalid"),
+        ("API_PUBLIC_ORIGIN", "https://health.example\n"),
+        ("API_AUTH_MODE", "unknown"),
+    ],
+)
 def test_invalid_public_configuration_fails_startup(public_api, monkeypatch, name, value):
     monkeypatch.setenv(name, value)
     with pytest.raises(RuntimeError, match=name):
@@ -219,9 +233,15 @@ async def test_internal_http_cookie_lifecycle_and_origin_enforcement(public_api,
         first = await client.post("/identity", headers={"Origin": origin})
         assert first.status_code == 200
         assert (await client.get("/identity")).json() == first.json()
-        assert "set-cookie" not in (await client.post(
-            "/session", headers={"Origin": origin},
-        )).headers
+        assert (
+            "set-cookie"
+            not in (
+                await client.post(
+                    "/session",
+                    headers={"Origin": origin},
+                )
+            ).headers
+        )
         for foreign in [None, "null", "http://other.example:1312", "http://health.example"]:
             headers = {} if foreign is None else {"Origin": foreign}
             assert (await client.post("/session", headers=headers)).status_code == 403
@@ -247,19 +267,27 @@ async def test_http_opt_in_keeps_https_secure_and_rejects_http_credentials(publi
     assert visitor_owner_id(new_visitor_cookie(https_settings), http_settings) is None
     async with browser(public_api) as client:
         for name in [SESSION_COOKIE_NAME, HTTP_SESSION_COOKIE_NAME]:
-            assert (await client.get("/identity", headers={
-                "Cookie": f"{name}={http_cookie}",
-            })).status_code == 401
+            assert (
+                await client.get(
+                    "/identity",
+                    headers={
+                        "Cookie": f"{name}={http_cookie}",
+                    },
+                )
+            ).status_code == 401
         created = await bootstrap(client)
         assert created.headers["set-cookie"].startswith(f"{SESSION_COOKIE_NAME}=")
         assert "Secure" in created.headers["set-cookie"]
 
 
-@pytest.mark.parametrize(("origin", "expected"), [
-    ("http://health.example:80", "http://health.example"),
-    ("http://health.example:1312", "http://health.example:1312"),
-    ("https://health.example:443", "https://health.example"),
-])
+@pytest.mark.parametrize(
+    ("origin", "expected"),
+    [
+        ("http://health.example:80", "http://health.example"),
+        ("http://health.example:1312", "http://health.example:1312"),
+        ("https://health.example:443", "https://health.example"),
+    ],
+)
 def test_http_origin_normalization(public_api, monkeypatch, origin, expected):
     monkeypatch.setenv("API_ALLOW_INSECURE_HTTP_SESSIONS", "true")
     monkeypatch.setenv("API_PUBLIC_ORIGIN", origin)

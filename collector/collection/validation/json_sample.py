@@ -16,9 +16,9 @@ _ENVELOPES = {"data", "results", "records", "value", "items", "features"}
 _ERROR_FIELDS = {"error", "errors", "success", "status"}
 _STRING_PREFIX = re.compile(
     r'"(?:[^"\\\x00-\x1f]|\\(?:["\\/bfnrt]|u[0-9a-fA-F]{4}))*'
-    r'(?:\\(?:u[0-9a-fA-F]{0,3})?)?\Z'
+    r"(?:\\(?:u[0-9a-fA-F]{0,3})?)?\Z"
 )
-_NUMBER_PREFIX = re.compile(r'-?(?:0|[1-9][0-9]*)(?:\.[0-9]*)?(?:[eE][+-]?[0-9]*)?\Z')
+_NUMBER_PREFIX = re.compile(r"-?(?:0|[1-9][0-9]*)(?:\.[0-9]*)?(?:[eE][+-]?[0-9]*)?\Z")
 
 
 def reject_json_constant(value: str) -> None:
@@ -84,9 +84,10 @@ class _PrefixReader:
         try:
             value, end = self.decoder.raw_decode(self.text, self.position)
         except ValueError:
-            tail = self.text[self.position:]
-            if (_STRING_PREFIX.fullmatch(tail)
-                    or any(literal.startswith(tail) for literal in ("true", "false", "null"))):
+            tail = self.text[self.position :]
+            if _STRING_PREFIX.fullmatch(tail) or any(
+                literal.startswith(tail) for literal in ("true", "false", "null")
+            ):
                 self.position = len(self.text)
                 return _MISSING, False
             raise

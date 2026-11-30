@@ -28,6 +28,13 @@ def collect_repository_candidate_with_report(
 ) -> CollectionResult:
     """Collect one repository record through the API, HTML and browser workflow."""
     return record.collect_repository_candidate_with_report(
-        candidate_url, config, fetch_html, validate, classifier,
-        fetch_json=fetch_json, browser=browser, observe=observe, registry=registry,
+        candidate_url,
+        config,
+        fetch_html,
+        validate,
+        classifier,
+        fetch_json=fetch_json,
+        browser=browser,
+        observe=observe,
+        registry=registry,
     )

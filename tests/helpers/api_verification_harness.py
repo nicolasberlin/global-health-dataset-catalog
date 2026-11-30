@@ -26,25 +26,29 @@ LANDING_URL = "https://fixtures.example/records/malaria"
 CSV_URL = "https://fixtures.example/files/malaria.csv"
 CSV_BODY = b"country,year,cases\nKenya,2024,12\nKenya,2025,9\n"
 HTML_BODY = (
-    '<!doctype html><html><head><title>Malaria surveillance dataset</title>'
+    "<!doctype html><html><head><title>Malaria surveillance dataset</title>"
     '<script type="application/ld+json">'
-    + json.dumps({
-        "@context": "https://schema.org",
-        "@type": "Dataset",
-        "@id": LANDING_URL,
-        "url": LANDING_URL,
-        "name": "Malaria surveillance dataset",
-        "description": "Malaria surveillance case counts in Kenya, 2024 and 2025.",
-        "publisher": {"@type": "Organization", "name": "Fixture Public Health Institute"},
-        "datePublished": "2025-01-01",
-        "license": "https://creativecommons.org/licenses/by/4.0/",
-        "spatialCoverage": "Kenya",
-        "distribution": {
-            "@type": "DataDownload", "contentUrl": CSV_URL, "encodingFormat": "text/csv",
-        },
-    })
-    + '</script></head><body><h1>Malaria surveillance dataset</h1>'
-    '<p>Download public health malaria surveillance case counts for Kenya.</p>'
+    + json.dumps(
+        {
+            "@context": "https://schema.org",
+            "@type": "Dataset",
+            "@id": LANDING_URL,
+            "url": LANDING_URL,
+            "name": "Malaria surveillance dataset",
+            "description": "Malaria surveillance case counts in Kenya, 2024 and 2025.",
+            "publisher": {"@type": "Organization", "name": "Fixture Public Health Institute"},
+            "datePublished": "2025-01-01",
+            "license": "https://creativecommons.org/licenses/by/4.0/",
+            "spatialCoverage": "Kenya",
+            "distribution": {
+                "@type": "DataDownload",
+                "contentUrl": CSV_URL,
+                "encodingFormat": "text/csv",
+            },
+        }
+    )
+    + "</script></head><body><h1>Malaria surveillance dataset</h1>"
+    "<p>Download public health malaria surveillance case counts for Kenya.</p>"
     f'<a href="{CSV_URL}">Download malaria CSV data</a></body></html>'
 ).encode()
 
@@ -68,19 +72,25 @@ class PublicFixtureTransport:
         parsed = urlsplit(request.full_url)
         if parsed.hostname == "api.datacite.org" and parsed.path == "/dois":
             assert parse_qs(parsed.query)["query"] == ["malaria"]
-            body = json.dumps({"data": [{
-                "type": "dois",
-                "id": "10.1234/malaria-fixture",
-                "attributes": {
-                    "doi": "10.1234/malaria-fixture",
-                    "url": LANDING_URL,
-                    "titles": [{"title": "Malaria surveillance dataset"}],
-                    "descriptions": [{"description": "Malaria case counts in Kenya."}],
-                    "publisher": "Fixture Public Health Institute",
-                    "publicationYear": 2025,
-                    "types": {"resourceTypeGeneral": "Dataset"},
-                },
-            }]}).encode()
+            body = json.dumps(
+                {
+                    "data": [
+                        {
+                            "type": "dois",
+                            "id": "10.1234/malaria-fixture",
+                            "attributes": {
+                                "doi": "10.1234/malaria-fixture",
+                                "url": LANDING_URL,
+                                "titles": [{"title": "Malaria surveillance dataset"}],
+                                "descriptions": [{"description": "Malaria case counts in Kenya."}],
+                                "publisher": "Fixture Public Health Institute",
+                                "publicationYear": 2025,
+                                "types": {"resourceTypeGeneral": "Dataset"},
+                            },
+                        }
+                    ]
+                }
+            ).encode()
             return FixtureResponse(body, request.full_url, "application/json")
         if request.full_url == LANDING_URL:
             gate = os.environ.get("API_FIXTURE_COLLECTION_GATE")
@@ -93,7 +103,10 @@ class PublicFixtureTransport:
             return FixtureResponse(HTML_BODY, LANDING_URL, "text/html; charset=utf-8")
         if request.full_url == CSV_URL:
             return FixtureResponse(
-                CSV_BODY, CSV_URL, "text/csv", method=request.get_method(),
+                CSV_BODY,
+                CSV_URL,
+                "text/csv",
+                method=request.get_method(),
             )
         raise AssertionError(f"Unregistered external request: {request.full_url}")
 
@@ -105,7 +118,8 @@ class ModelFixtureTransport:
         evidence = json.loads(payload["messages"][1]["content"])
         if "repository_result" in evidence:
             decision = {
-                "label": "relevant", "reason": "Malaria surveillance matches the query.",
+                "label": "relevant",
+                "reason": "Malaria surveillance matches the query.",
                 "missing_information": [],
             }
         else:

@@ -17,8 +17,7 @@ def test_startup_loads_only_its_own_optional_configuration(tmp_path, has_private
     (root / ".env.local").write_text("LAB_DATABASE_URL=must-not-load-root-config\n")
     if has_private_config:
         (lab / ".env").write_text(
-            "LAB_DATABASE_URL=postgresql://localhost/lab-private\n"
-            "API_AUTH_MODE=local\n"
+            "LAB_DATABASE_URL=postgresql://localhost/lab-private\nAPI_AUTH_MODE=local\n"
         )
 
     python_output = tmp_path / "python.json"

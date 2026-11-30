@@ -50,7 +50,10 @@ def validate_distribution(
     if probe is None:
         probe = partial(probe_url, user_agent=user_agent)
     head_probe = probe(
-        distribution.url, method="HEAD", timeout=remaining_timeout(timeout), max_bytes=0,
+        distribution.url,
+        method="HEAD",
+        timeout=remaining_timeout(timeout),
+        max_bytes=0,
     )
     selected_probe = head_probe
 
@@ -97,8 +100,11 @@ def page_access_diagnostic(html: str) -> Diagnostic | None:
     barrier = _access_barrier(" ".join(page.text))
     if page.captcha_widget or barrier:
         restricted = barrier is not None and barrier[0] == "restricted"
-        return Diagnostic("access_restricted" if restricted else "verification_unconfirmed",
-                          "collection", recovery="none" if restricted else "manual")
+        return Diagnostic(
+            "access_restricted" if restricted else "verification_unconfirmed",
+            "collection",
+            recovery="none" if restricted else "manual",
+        )
     return None
 
 
@@ -139,7 +145,8 @@ def probe_url(
             try:
                 body_sample = (
                     read_with_budget(exception, max_bytes)
-                    if max_bytes > 0 and exception.fp is not None else b""
+                    if max_bytes > 0 and exception.fp is not None
+                    else b""
                 )
             except (TimeoutError, URLError, OSError) as read_error:
                 check_collection_budget()
@@ -168,9 +175,8 @@ def probe_url(
 
 
 def _needs_partial_get(probe: HTTPProbe) -> bool:
-    return (
-        probe.status_code in {403, 405, 501}
-        or (probe.status_code is not None and 200 <= probe.status_code < 400)
+    return probe.status_code in {403, 405, 501} or (
+        probe.status_code is not None and 200 <= probe.status_code < 400
     )
 
 
@@ -191,7 +197,9 @@ def _response_status(probe: HTTPProbe, format_name: str) -> tuple[ValidationStat
         "HTTP 403 refused the check without explicit authentication or permission requirements.",
     )
     if code == 403 and re.match(
-        r"(?:basic|bearer|digest|negotiate)\b", _header(probe, "www-authenticate"), re.I,
+        r"(?:basic|bearer|digest|negotiate)\b",
+        _header(probe, "www-authenticate"),
+        re.I,
     ):
         return "restricted", "The server explicitly requests authentication."
     # HTTPError populates error for 403 too; inspect its bounded body before deciding.
@@ -203,15 +211,20 @@ def _response_status(probe: HTTPProbe, format_name: str) -> tuple[ValidationStat
 
     content_type = _header(probe, "content-type").lower()
     text = sample[:8192].decode("utf-8-sig", errors="replace").lower()
-    if "html" in content_type or (text.lstrip().startswith("<") and re.search(
-        r"<(?:!doctype\s+html|html|head|body|form)\b", text,
-    )):
+    if "html" in content_type or (
+        text.lstrip().startswith("<")
+        and re.search(
+            r"<(?:!doctype\s+html|html|head|body|form)\b",
+            text,
+        )
+    ):
         page = _AccessPage()
         try:
             page.feed(text)
         except (AssertionError, NotImplementedError):
             return (
-                "unconfirmed", "The HTML response could not be interpreted to confirm data access.",
+                "unconfirmed",
+                "The HTML response could not be interpreted to confirm data access.",
             )
         if page.password_form:
             return "restricted", "A login form requires authentication before data can be checked."
@@ -228,7 +241,8 @@ def _response_status(probe: HTTPProbe, format_name: str) -> tuple[ValidationStat
             return "unconfirmed", "The JSON response is not a confirmed initial byte range."
         try:
             payload = (
-                read_json_prefix(probe.body_sample) if truncated
+                read_json_prefix(probe.body_sample)
+                if truncated
                 else json.loads(sample, parse_constant=reject_json_constant)
             )
         except (ValueError, UnicodeError, RecursionError):
@@ -238,15 +252,17 @@ def _response_status(probe: HTTPProbe, format_name: str) -> tuple[ValidationStat
             return "unconfirmed", "The JSON sample is incomplete or invalid."
         if isinstance(payload, dict):
             failure = (
-                bool(payload.get("error")) or bool(payload.get("errors"))
+                bool(payload.get("error"))
+                or bool(payload.get("errors"))
                 or payload.get("success") is False
                 or str(payload.get("status", "")).lower() in {"error", "failed", "failure"}
             )
             error_fields = {"error", "errors", "message", "detail", "status"}
             if failure or code == 403 or payload.keys() <= error_fields:
                 # Data records mentioning login/API keys are not authentication errors.
-                error_text = json.dumps({key: value for key, value in payload.items()
-                                         if key in error_fields}).lower()
+                error_text = json.dumps(
+                    {key: value for key, value in payload.items() if key in error_fields}
+                ).lower()
                 barrier = _access_barrier(error_text)
                 if barrier:
                     return barrier
@@ -260,8 +276,19 @@ def _response_status(probe: HTTPProbe, format_name: str) -> tuple[ValidationStat
                     payload = payload[key]
                     break
             else:
-                metadata_keys = {"error", "errors", "success", "status", "message", "detail",
-                                 "count", "total", "links", "meta", "metadata"}
+                metadata_keys = {
+                    "error",
+                    "errors",
+                    "success",
+                    "status",
+                    "message",
+                    "detail",
+                    "count",
+                    "total",
+                    "links",
+                    "meta",
+                    "metadata",
+                }
                 payload = {key: value for key, value in payload.items() if key not in metadata_keys}
         if code == 403:
             return forbidden
@@ -269,7 +296,8 @@ def _response_status(probe: HTTPProbe, format_name: str) -> tuple[ValidationStat
             return "unconfirmed", "The JSON response contains no confirmed data."
         return "available", (
             "JSON data was confirmed in a partial sample; the full document was not validated."
-            if truncated else "A JSON data response was confirmed."
+            if truncated
+            else "A JSON data response was confirmed."
         )
 
     if code == 403:
@@ -298,14 +326,16 @@ def _access_barrier(text: str) -> tuple[ValidationStatus, str] | None:
         r"|\b(?:api key|access token|credentials) (?:is |are )?"
         r"(?:required|missing|invalid|expired)\b"
         r"|\bauthentication credentials (?:were |are )?not provided\b"
-        r"|\b(?:insufficient permissions|permission denied)\b", text,
+        r"|\b(?:insufficient permissions|permission denied)\b",
+        text,
     ):
         return "restricted", "The response explicitly requires authentication or access permission."
     if re.search(
         r"\bcaptcha\b|\brecaptcha\b|\bhcaptcha\b|\bverify (?:that )?you are (?:a )?human\b"
         r"|\bchecking your browser\b|\b(?:anti bot|bot) (?:challenge|verification)\b"
         r"|\bverify that you[’\']re not a robot\b"
-        r"|\bverify (?:that )?you are not a robot\b", text,
+        r"|\bverify (?:that )?you are not a robot\b",
+        text,
     ):
         return "unconfirmed", "An anti-bot challenge prevented verification of data access."
     return None
@@ -354,10 +384,14 @@ def _prefix_range(probe: HTTPProbe) -> re.Match | None:
         end, total = match.groups()
         end_number = _parse_content_length(end)
         total_number = _parse_content_length(total)
-        if (end_number is not None
-                and (end_number + 1 == len(probe.body_sample)
-                     or (probe.sample_truncated and end_number + 1 > len(probe.body_sample)))
-                and (total == "*" or (total_number is not None and end_number < total_number))):
+        if (
+            end_number is not None
+            and (
+                end_number + 1 == len(probe.body_sample)
+                or (probe.sample_truncated and end_number + 1 > len(probe.body_sample))
+            )
+            and (total == "*" or (total_number is not None and end_number < total_number))
+        ):
             return match
     return None
 
@@ -385,11 +419,18 @@ def _total_size(probe: HTTPProbe, head: HTTPProbe) -> int | None:
         if length is not None:
             return length
     # Do not use HEAD metadata from a login page, a different representation or an error.
-    if (head.status_code == 200 and not head.error and head.final_url == probe.final_url
-            and "html" not in _header(head, "content-type").lower()
-            and all(not _header(head, key) or not _header(probe, key)
-                    or _header(head, key) == _header(probe, key)
-                    for key in ("etag", "content-type", "content-encoding"))):
+    if (
+        head.status_code == 200
+        and not head.error
+        and head.final_url == probe.final_url
+        and "html" not in _header(head, "content-type").lower()
+        and all(
+            not _header(head, key)
+            or not _header(probe, key)
+            or _header(head, key) == _header(probe, key)
+            for key in ("etag", "content-type", "content-encoding")
+        )
+    ):
         length = _parse_content_length(_header(head, "content-length"))
         if length is not None and length >= len(probe.body_sample):
             return length
@@ -437,20 +478,23 @@ def _format_from_body_sample(sample: bytes, truncated: bool = False) -> str:
         version, flags, method = struct.unpack_from("<HHH", sample, 4)
         name_length, extra_length = struct.unpack_from("<HH", sample, 26)
         header_end = 30 + name_length + extra_length
-        if (10 <= version <= 63 and not flags & 0xC000
-                and method in {0, 8, 12, 14, 93, 95, 98}
-                and name_length > 0 and header_end <= len(sample)
-                and b"\x00" not in sample[30:30 + name_length]):
+        if (
+            10 <= version <= 63
+            and not flags & 0xC000
+            and method in {0, 8, 12, 14, 93, 95, 98}
+            and name_length > 0
+            and header_end <= len(sample)
+            and b"\x00" not in sample[30 : 30 + name_length]
+        ):
             return "ZIP"
-    if (len(sample) > 10 and sample.startswith(b"\x1f\x8b\x08")
-            and not sample[3] & 0xE0):
+    if len(sample) > 10 and sample.startswith(b"\x1f\x8b\x08") and not sample[3] & 0xE0:
         # Optional header sections must also fit inside the bounded sample.
         offset = 10
         flags = sample[3]
         if flags & 4:
             if len(sample) < offset + 2:
                 return "UNKNOWN"
-            offset += 2 + int.from_bytes(sample[offset:offset + 2], "little")
+            offset += 2 + int.from_bytes(sample[offset : offset + 2], "little")
         for flag in (8, 16):
             if flags & flag:
                 end = sample.find(b"\x00", offset)
@@ -472,7 +516,8 @@ def _format_from_body_sample(sample: bytes, truncated: bool = False) -> str:
     if decoded.lstrip().startswith("<"):
         return "UNKNOWN"
     candidates = [
-        name for delimiter, name in ((",", "CSV"), (";", "CSV"), ("\t", "TSV"))
+        name
+        for delimiter, name in ((",", "CSV"), (";", "CSV"), ("\t", "TSV"))
         if _plausible_table(decoded, delimiter, truncated)
     ]
     return candidates[0] if len(candidates) == 1 else "UNKNOWN"

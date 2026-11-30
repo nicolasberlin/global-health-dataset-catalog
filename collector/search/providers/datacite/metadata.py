@@ -251,9 +251,7 @@ def _modalities_from_format(data_format: str) -> list[str]:
     normalized_format = re.sub(r"[^A-Z0-9]+", " ", data_format.upper())
     tokens = normalized_format.split()
     values = [
-        modality
-        for token in tokens
-        if (modality := FORMAT_MODALITY_MAP.get(token)) is not None
+        modality for token in tokens if (modality := FORMAT_MODALITY_MAP.get(token)) is not None
     ]
 
     if "IMAGE" in tokens:
@@ -279,20 +277,12 @@ def _metadata_text_values(
     if isinstance(value, (int, float)):
         return [str(value)]
     if isinstance(value, list):
-        return [
-            text
-            for item in value
-            for text in _metadata_text_values(item, keys=keys)
-        ]
+        return [text for item in value for text in _metadata_text_values(item, keys=keys)]
     if isinstance(value, dict):
         if not keys:
             return []
 
-        return [
-            text
-            for key in keys
-            for text in _metadata_text_values(value.get(key))
-        ]
+        return [text for key in keys for text in _metadata_text_values(value.get(key))]
 
     return []
 

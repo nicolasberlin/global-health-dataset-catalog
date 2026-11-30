@@ -229,7 +229,8 @@ def test_missing_configuration_and_invalid_json_are_distinct(monkeypatch):
     monkeypatch.delenv("UNSET_TEST_KEY", raising=False)
     with pytest.raises(ClassificationError) as caught:
         client(
-            lambda *a, **k: pytest.fail("must not call provider"), api_key="",
+            lambda *a, **k: pytest.fail("must not call provider"),
+            api_key="",
         ).classify_payload({})
     assert caught.value.diagnostics[0].code == "llm_configuration_error"
     with pytest.raises(ClassificationError) as caught:
@@ -284,9 +285,14 @@ def test_record_requires_confirmed_resource_or_preserves_validation_failure(
 
 def test_captcha_landing_page_cannot_become_empty():
     result = collect_repository_candidate_with_report(
-        "https://example.org/dataset", classifier=Accept(),
+        "https://example.org/dataset",
+        classifier=Accept(),
         fetch_html=lambda url: FetchedPage(
-            url, url, '<html><div class="g-recaptcha"></div></html>', 200, "text/html",
+            url,
+            url,
+            '<html><div class="g-recaptcha"></div></html>',
+            200,
+            "text/html",
         ),
     )
     assert result.datasets == []

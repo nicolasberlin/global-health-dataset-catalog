@@ -74,12 +74,15 @@ async def test_removed_repository_analysis_route_is_absent(api):
 
 
 async def test_restore_external_analysis_skips_newer_local_search_and_preserves_owner(
-    database, api,
+    database,
+    api,
 ):
     await database.init_database()
     external = await candidate(database, query="tuberculosis")
     await database.complete_search_session(
-        external["search_session_id"], "alice", origin="online",
+        external["search_session_id"],
+        "alice",
+        origin="online",
     )
     local = await database.create_search_session("tuberculosis", "alice")
     await database.complete_search_session(local["id"], "alice", origin="database")
@@ -90,7 +93,8 @@ async def test_restore_external_analysis_skips_newer_local_search_and_preserves_
         assert latest.status_code == 200
         assert latest.json()["search_id"] == str(local["id"])
         restored = await client.get(
-            "/collector/searches/latest?with_candidates=true", headers=headers(),
+            "/collector/searches/latest?with_candidates=true",
+            headers=headers(),
         )
         assert restored.status_code == 200
         assert restored.json()["search_id"] == str(external["search_session_id"])
@@ -98,9 +102,12 @@ async def test_restore_external_analysis_skips_newer_local_search_and_preserves_
         assert "execution_status" in restored.json()
         assert "polling_required" in restored.json()
         assert [item["candidate_id"] for item in restored.json()["items"]] == [str(external["id"])]
-        assert (await client.get(
-            "/collector/searches/latest?with_candidates=true", headers=headers("bob"),
-        )).status_code == 404
+        assert (
+            await client.get(
+                "/collector/searches/latest?with_candidates=true",
+                headers=headers("bob"),
+            )
+        ).status_code == 404
     assert len(await rows("SELECT * FROM search_sessions")) == 3
     assert not await rows("SELECT * FROM collection_jobs")
 
@@ -244,7 +251,8 @@ async def test_empty_vs_unavailable_discovery_and_durable_warning(database, monk
 
 
 async def test_partial_datacite_warning_and_usable_candidates_survive_restart(
-    database, monkeypatch,
+    database,
+    monkeypatch,
 ):
     await database.init_database()
     unsafe_html = "<div>" * 129 + "unsafe" + "</div>" * 129
@@ -321,7 +329,10 @@ async def test_public_quota_is_once_per_attempt_and_retry_after_is_enforced(data
     await database.init_database()
     monkeypatch.setenv("API_PUBLIC_ONLINE_SEARCHES_PER_DAY", "1")
     create = partial(
-        search_admission.admit_search, "alice", access_mode="public", client_key="ip-hash",
+        search_admission.admit_search,
+        "alice",
+        access_mode="public",
+        client_key="ip-hash",
     )
     session, _ = await create("first", query="health")
     job = await search_jobs.claim_search()
@@ -437,7 +448,11 @@ async def test_unsupported_search_access_mode_is_rejected(database):
     await database.init_database()
     with pytest.raises(ValueError, match="Unsupported access mode"):
         await search_admission.admit_search(
-            "alice", "unsupported-mode", query="health", access_mode="unknown", client_key=None,
+            "alice",
+            "unsupported-mode",
+            query="health",
+            access_mode="unknown",
+            client_key=None,
         )
     assert not await rows("SELECT * FROM search_sessions")
 

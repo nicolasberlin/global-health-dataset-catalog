@@ -76,8 +76,10 @@ def execute(mode, url, *, offline_json=None, include_ai=False):
                 payload = json.loads(Path(offline_json).read_text())
             else:
                 hydrate = getattr(selection.connector, "fetch_metadata", None)
-                response = hydrate(url, fetch_record_json) if hydrate else fetch_record_json(
-                    selection.api_url
+                response = (
+                    hydrate(url, fetch_record_json)
+                    if hydrate
+                    else fetch_record_json(selection.api_url)
                 )
                 status, payload = response.http_status, response.payload
             record = selection.connector.normalize(url, payload)

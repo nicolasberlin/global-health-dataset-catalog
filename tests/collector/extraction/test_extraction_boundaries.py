@@ -30,18 +30,24 @@ def test_nested_link_amplification_is_stopped_during_html_parsing():
     assert error.value.code == "extraction_limit_exceeded"
 
 
-@pytest.mark.parametrize("html,bounds,reason", [
-    ('<a href="/a.csv">A</a>' * 3, {"max_links": 2}, "link limit"),
-    ("<p></p>" * 3, {"max_html_nodes": 2}, "node limit"),
-    ('<a href="/data.csv">Download</a>' * 5, {"max_evidence_chars": 80}, "evidence size"),
-    ('<div><a href="/data.csv">Download</a></div>', {"max_dom_path_chars": 3}, "path size"),
-    ('<meta content="too long">', {"max_attribute_chars": 8}, "attribute size"),
-    ("x" * 20, {"max_html_chars": 10}, "HTML size"),
-    (script("{}") * 3, {"max_json_ld_scripts": 2}, "script limit"),
-    (script('"123456"') * 2, {"max_json_ld_chars": 10}, "JSON-LD size"),
-    (script("[" + ",".join("1" for _ in range(30)) + "]"),
-     {"max_json_ld_nodes": 10}, "JSON-LD node"),
-])
+@pytest.mark.parametrize(
+    "html,bounds,reason",
+    [
+        ('<a href="/a.csv">A</a>' * 3, {"max_links": 2}, "link limit"),
+        ("<p></p>" * 3, {"max_html_nodes": 2}, "node limit"),
+        ('<a href="/data.csv">Download</a>' * 5, {"max_evidence_chars": 80}, "evidence size"),
+        ('<div><a href="/data.csv">Download</a></div>', {"max_dom_path_chars": 3}, "path size"),
+        ('<meta content="too long">', {"max_attribute_chars": 8}, "attribute size"),
+        ("x" * 20, {"max_html_chars": 10}, "HTML size"),
+        (script("{}") * 3, {"max_json_ld_scripts": 2}, "script limit"),
+        (script('"123456"') * 2, {"max_json_ld_chars": 10}, "JSON-LD size"),
+        (
+            script("[" + ",".join("1" for _ in range(30)) + "]"),
+            {"max_json_ld_nodes": 10},
+            "JSON-LD node",
+        ),
+    ],
+)
 def test_extraction_limits_are_enforced_before_retaining_excess_evidence(html, bounds, reason):
     with pytest.raises(ExtractionError, match=reason) as error:
         extract_page(URL, html, limits=limits(**bounds))
@@ -49,8 +55,9 @@ def test_extraction_limits_are_enforced_before_retaining_excess_evidence(html, b
 
 
 def test_void_tags_do_not_accumulate_false_depth():
-    page = extract_page(URL, "<meta name=x>" * 200 + "<h1>Dataset</h1>",
-                        limits=limits(max_html_depth=2))
+    page = extract_page(
+        URL, "<meta name=x>" * 200 + "<h1>Dataset</h1>", limits=limits(max_html_depth=2)
+    )
     assert page.h1 == "Dataset"
 
 
@@ -61,26 +68,41 @@ def test_bounded_parsing_preserves_words_at_large_input_boundaries():
     assert html_to_text(f"<p>{text}</p>") == text
 
 
-@pytest.mark.parametrize("html", [
-    script('{"@type":"Dataset",}'),
-    script('{"number": NaN}'),
-    '<script type="application/ld+json">{"@type":"Dataset"}',
-])
+@pytest.mark.parametrize(
+    "html",
+    [
+        script('{"@type":"Dataset",}'),
+        script('{"number": NaN}'),
+        '<script type="application/ld+json">{"@type":"Dataset"}',
+    ],
+)
 def test_malformed_content_has_a_controlled_extraction_error(html):
     with pytest.raises(ExtractionError) as error:
         extract_page(URL, html)
     assert error.value.code == "extraction_invalid_content"
 
 
-@pytest.mark.parametrize("parser_type,html", [
-    (_PageHTMLParser, "<p>Dataset</p>"),
-    (_TextHTMLParser, '<meta name="description" content="&lt;p&gt;Dataset&lt;/p&gt;">'),
-])
-@pytest.mark.parametrize("failure", [
-    AssertionError, NotImplementedError, RecursionError, ValueError,
-])
+@pytest.mark.parametrize(
+    "parser_type,html",
+    [
+        (_PageHTMLParser, "<p>Dataset</p>"),
+        (_TextHTMLParser, '<meta name="description" content="&lt;p&gt;Dataset&lt;/p&gt;">'),
+    ],
+)
+@pytest.mark.parametrize(
+    "failure",
+    [
+        AssertionError,
+        NotImplementedError,
+        RecursionError,
+        ValueError,
+    ],
+)
 def test_stdlib_parser_failures_are_normalized_independently_of_python_version(
-    monkeypatch, parser_type, html, failure,
+    monkeypatch,
+    parser_type,
+    html,
+    failure,
 ):
     def fail(*args, **kwargs):
         raise failure("Parser failed")
@@ -92,8 +114,10 @@ def test_stdlib_parser_failures_are_normalized_independently_of_python_version(
 
 
 def test_standard_declarations_comments_and_cdata_remain_accepted():
-    html = ('<!DOCTYPE html><!-- A legitimate comment -->'
-            '<![CDATA[Non-HTML evidence]]><h1>Dataset</h1><a href="/data.csv">CSV</a>')
+    html = (
+        "<!DOCTYPE html><!-- A legitimate comment -->"
+        '<![CDATA[Non-HTML evidence]]><h1>Dataset</h1><a href="/data.csv">CSV</a>'
+    )
     page = extract_page(URL, html)
     assert page.h1 == "Dataset"
     assert [link.url for link in page.links] == ["https://example.org/data.csv"]
@@ -106,8 +130,9 @@ def test_deep_json_is_rejected_before_the_python_recursion_limit():
 
 
 def test_json_brackets_inside_escaped_strings_do_not_consume_nesting():
-    page = extract_page(URL, script('{"@type":"Dataset","name":"[\\\"[[]"}'),
-                        limits=limits(max_json_ld_depth=4))
+    page = extract_page(
+        URL, script('{"@type":"Dataset","name":"[\\"[[]"}'), limits=limits(max_json_ld_depth=4)
+    )
     assert page.dataset_json_ld[0]["name"] == '["[[]'
 
 

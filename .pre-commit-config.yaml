@@ -1,0 +1,16 @@
+minimum_pre_commit_version: '4.4.0'
+repos:
+  - repo: local
+    hooks:
+      - id: ruff-check
+        name: Ruff lint
+        entry: uv run --locked --extra dev ruff check --force-exclude
+        language: unsupported
+        types_or: [python, pyi, jupyter]
+        require_serial: true
+      - id: ruff-format
+        name: Ruff format
+        entry: uv run --locked --extra dev ruff format --check --force-exclude
+        language: unsupported
+        types_or: [python, pyi, jupyter]
+        require_serial: true

@@ -111,8 +111,9 @@ def _doi_from_json_ld(json_ld_items: list[object]) -> str:
             types = [types]
         if not isinstance(types, list):
             continue
-        if not any(str(value).rsplit("/", 1)[-1].rsplit(":", 1)[-1] == "Dataset"
-                   for value in types):
+        if not any(
+            str(value).rsplit("/", 1)[-1].rsplit(":", 1)[-1] == "Dataset" for value in types
+        ):
             continue
         identifiers = item.get("identifier", [])
         if not isinstance(identifiers, list):

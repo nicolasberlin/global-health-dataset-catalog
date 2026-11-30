@@ -50,8 +50,11 @@ def run_voters(
         try:
             classification = classify(classifier)
         except handled_errors as exception:
-            return VoteOutcome(voter_id=voter_id, error=str(exception) or type(exception).__name__,
-                               diagnostics=voter_diagnostics(exception, voter_id))
+            return VoteOutcome(
+                voter_id=voter_id,
+                error=str(exception) or type(exception).__name__,
+                diagnostics=voter_diagnostics(exception, voter_id),
+            )
 
         return VoteOutcome(
             voter_id=voter_id,
@@ -73,11 +76,7 @@ def _validate_voting_thresholds(
     votes_required: int,
     minimum_successful_votes: int | None,
 ) -> int:
-    minimum = (
-        votes_required
-        if minimum_successful_votes is None
-        else minimum_successful_votes
-    )
+    minimum = votes_required if minimum_successful_votes is None else minimum_successful_votes
 
     if votes_required < 1:
         raise ValueError("votes_required must be at least 1.")
@@ -88,9 +87,7 @@ def _validate_voting_thresholds(
     if minimum > voter_count:
         raise ValueError("minimum_successful_votes cannot exceed voter count.")
     if minimum < votes_required:
-        raise ValueError(
-            "minimum_successful_votes cannot be lower than votes_required."
-        )
+        raise ValueError("minimum_successful_votes cannot be lower than votes_required.")
 
     return minimum
 
@@ -101,8 +98,7 @@ def _minimum_votes_error(
     failures: list[dict[str, object]],
 ) -> str:
     failure_summary = "; ".join(
-        f"{failure['voter_id']}: {failure['error']}"
-        for failure in failures
+        f"{failure['voter_id']}: {failure['error']}" for failure in failures
     )
 
     message = (
@@ -218,7 +214,9 @@ class VotingEnsemble(Generic[ClassifierT]):
         if len(votes) < self.minimum_successful_votes:
             raise ClassificationError(
                 _minimum_votes_error(
-                    self.minimum_successful_votes, len(votes), voter_failures,
+                    self.minimum_successful_votes,
+                    len(votes),
+                    voter_failures,
                 ),
                 diagnostics=[item for outcome in outcomes for item in outcome.diagnostics],
                 code="classification_incomplete",

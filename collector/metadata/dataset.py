@@ -26,10 +26,7 @@ def normalize_dataset_metadata(
     metadata: Mapping[str, object] | None,
 ) -> dict[str, str]:
     metadata = metadata or {}
-    return {
-        key: _value(metadata.get(key, ""))
-        for key in DATASET_METADATA_KEYS
-    }
+    return {key: _value(metadata.get(key, "")) for key in DATASET_METADATA_KEYS}
 
 
 def build_dataset_metadata(
@@ -106,11 +103,7 @@ def _diseases_from_text(value: str) -> list[str]:
 def _demographics_from_text(value: str) -> list[str]:
     demographic_terms = ("age", "sex", "gender", "height", "weight")
     normalized = value.lower()
-    return [
-        term
-        for term in demographic_terms
-        if re.search(rf"\b{re.escape(term)}\b", normalized)
-    ]
+    return [term for term in demographic_terms if re.search(rf"\b{re.escape(term)}\b", normalized)]
 
 
 def _modalities_from_text(value: str) -> list[str]:
@@ -129,10 +122,7 @@ def _modalities_from_text(value: str) -> list[str]:
         modality
         for term, modality in modality_by_term.items()
         if re.search(rf"\b{re.escape(term)}\b", normalized)
-        and not (
-            term == "text"
-            and re.search(r"\btext/(?:csv|tab-separated-values)\b", normalized)
-        )
+        and not (term == "text" and re.search(r"\btext/(?:csv|tab-separated-values)\b", normalized))
     ]
 
 
@@ -151,11 +141,7 @@ def _country_values(value: object) -> list[str]:
             countries.extend(_country_values(value.get(key)))
         return countries
     if isinstance(value, list):
-        return [
-            country
-            for item in value
-            for country in _country_values(item)
-        ]
+        return [country for item in value for country in _country_values(item)]
 
     return []
 

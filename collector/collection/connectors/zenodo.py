@@ -50,7 +50,8 @@ class ZenodoConnector:
         is_doi = urlsplit(url).path.lower().startswith("/doi/")
         requested_doi = f"10.5281/zenodo.{match[1]}" if is_doi else ""
         concept_matches = (
-            is_doi and positive_id(payload.get("conceptrecid")) == match[1]
+            is_doi
+            and positive_id(payload.get("conceptrecid")) == match[1]
             and normalize_doi(payload.get("conceptdoi")) == requested_doi
         )
         if not identifier or (identifier != match[1] and not concept_matches):
@@ -79,16 +80,24 @@ class ZenodoConnector:
                 continue
             mime = text(file.get("mimetype")) or text(file.get("type"))
             fmt, ext = guess_format(filename, mime_type=mime)
-            resources.append(DistributionCandidate(
-                url=download_url, format=fmt, probability=1.0,
-                extension=ext, anchor=filename, mime_type=mime,
-                signals={
-                    "resource_key": f"zenodo:{urlsplit(url).hostname}:{identifier}:file:{filename}",
-                    "restricted": metadata.get("access_right")
-                    in ("restricted", "closed", "embargoed"),
-                    "size_bytes": file.get("size"),
-                },
-            ))
+            resources.append(
+                DistributionCandidate(
+                    url=download_url,
+                    format=fmt,
+                    probability=1.0,
+                    extension=ext,
+                    anchor=filename,
+                    mime_type=mime,
+                    signals={
+                        "resource_key": (
+                            f"zenodo:{urlsplit(url).hostname}:{identifier}:file:{filename}"
+                        ),
+                        "restricted": metadata.get("access_right")
+                        in ("restricted", "closed", "embargoed"),
+                        "size_bytes": file.get("size"),
+                    },
+                )
+            )
         if selected_filename and not resources:
             raise ValueError("Requested Zenodo file is missing")
         origin = f"https://{urlsplit(url).hostname}"
@@ -96,37 +105,45 @@ class ZenodoConnector:
         if is_doi and doi != requested_doi and not concept_matches:
             raise ValueError("Zenodo DOI identity mismatch")
         license_info = metadata.get("license")
-        license_name = text(license_info.get("id")) if isinstance(license_info, dict) else text(
-            license_info
+        license_name = (
+            text(license_info.get("id")) if isinstance(license_info, dict) else text(license_info)
         )
         return NormalizedRecord(
             identity=RecordIdentity(
-                platform=self.name, repository_origin=origin,
+                platform=self.name,
+                repository_origin=origin,
                 kind="file" if selected_filename else "dataset",
-                native_id=(f"{identifier}/files/{selected_filename}"
-                           if selected_filename else identifier),
+                native_id=(
+                    f"{identifier}/files/{selected_filename}" if selected_filename else identifier
+                ),
                 persistent_id="" if selected_filename else doi,
                 version=text(metadata.get("version")),
             ),
-            landing_url=url, metadata_source_url=api_url,
+            landing_url=url,
+            metadata_source_url=api_url,
             title=selected_filename or text(metadata.get("title")),
             description=html_to_text(text(metadata.get("description"))),
             publisher=text(metadata.get("publisher")),
             publication_date=text(metadata.get("publication_date")),
-            license=license_name, doi="" if selected_filename else doi,
-            resources=tuple(resources), parent_persistent_id=doi if selected_filename else "",
+            license=license_name,
+            doi="" if selected_filename else doi,
+            resources=tuple(resources),
+            parent_persistent_id=doi if selected_filename else "",
         )
 
     def scope_resources(
-        self, url: str, resources: list[DistributionCandidate],
+        self,
+        url: str,
+        resources: list[DistributionCandidate],
         known_record: NormalizedRecord | None = None,
     ) -> list[DistributionCandidate]:
         match = reference_match(url)
         if match is None or not match[2]:
             return resources
         filename = unquote(match[2].rstrip("/"))
-        known_urls = ({resource.url for resource in known_record.resources}
-                      if known_record else set())
+        known_urls = (
+            {resource.url for resource in known_record.resources} if known_record else set()
+        )
         retained = []
         for resource in resources:
             if resource.url in known_urls:
@@ -153,9 +170,9 @@ class ZenodoConnector:
         is_doi = parsed.path.lower().startswith("/doi/")
         native_id = f"{match[1]}/files/{filename}" if filename else match[1]
         return RecordIdentity(
-            platform=self.name, repository_origin=f"https://{parsed.hostname}",
+            platform=self.name,
+            repository_origin=f"https://{parsed.hostname}",
             kind="file" if filename else "dataset",
             native_id="" if is_doi else native_id,
             persistent_id=f"10.5281/zenodo.{match[1]}" if is_doi else "",
         )
-

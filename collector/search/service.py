@@ -58,17 +58,21 @@ def search_repository_metadata(
         successful_provider_count += 1
         warnings.extend(provider_response.warnings)
         results.extend(
-            replace(result, search_query=normalized_query)
-            for result in provider_response.results
+            replace(result, search_query=normalized_query) for result in provider_response.results
         )
 
     if successful_provider_count == 0 and errors:
-        raise RepositorySearchFailure("All repository providers failed.",
-                                      diagnostics=[Diagnostic("repository_unavailable", "search")])
+        raise RepositorySearchFailure(
+            "All repository providers failed.",
+            diagnostics=[Diagnostic("repository_unavailable", "search")],
+        )
 
     filtered_results, rejected_result_count = filter_repository_results(results)
     if rejected_result_count:
-        warnings.append(RepositorySearchWarning(message=INVALID_METADATA_MESSAGE,
-                                                code="invalid_repository_metadata"))
+        warnings.append(
+            RepositorySearchWarning(
+                message=INVALID_METADATA_MESSAGE, code="invalid_repository_metadata"
+            )
+        )
 
     return RepositorySearchResponse(results=filtered_results, warnings=warnings)

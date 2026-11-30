@@ -244,10 +244,13 @@ async def test_current_schema_rejects_obsolete_collected_dataset_columns(monkeyp
 async def test_reinitialization_preserves_sources_without_seeding(database):
     await database.init_database()
     assert await _fetchall(database, "SELECT * FROM data_sources") == []
-    await _execute(database, """
+    await _execute(
+        database,
+        """
         INSERT INTO data_sources (source_key, name, page_url)
         VALUES ('legacy', 'Existing source', 'https://example.org/legacy')
-    """)
+    """,
+    )
     await database.init_database()
     sources = await _fetchall(database, "SELECT * FROM data_sources")
     assert len(sources) == 1
@@ -440,10 +443,13 @@ async def test_init_database_rejects_missing_repository_persistence_index(databa
 async def test_init_database_rejects_current_version_with_obsolete_columns(database):
     await database.init_database()
     dataset_id = await _insert_minimal_dataset(database, "-obsolete-column")
-    await _execute(database, """
+    await _execute(
+        database,
+        """
         ALTER TABLE collected_datasets
         ADD COLUMN dataset_probability DOUBLE PRECISION NOT NULL DEFAULT 0
-    """)
+    """,
+    )
 
     with pytest.raises(RuntimeError, match="Recreate the local database") as error:
         await database.init_database()
@@ -480,20 +486,25 @@ async def test_reinitialization_does_not_overwrite_existing_sources(database):
         """,
         ("who_gho_life_expectancy",),
     )
-    assert rows == [{
-        "name": "Custom life expectancy source",
-        "page_url": "https://example.org/current-collision",
-    }]
+    assert rows == [
+        {
+            "name": "Custom life expectancy source",
+            "page_url": "https://example.org/current-collision",
+        }
+    ]
 
 
 @pytest.mark.parametrize("unsupported_version", [2, 15, 99])
 async def test_init_database_rejects_unsupported_versions_without_data_loss(
-    database, unsupported_version,
+    database,
+    unsupported_version,
 ):
     await database.init_database()
     dataset_id = await _insert_minimal_dataset(database, "-unsupported-version")
     await _execute(
-        database, "INSERT INTO schema_migrations (version) VALUES (%s)", (unsupported_version,),
+        database,
+        "INSERT INTO schema_migrations (version) VALUES (%s)",
+        (unsupported_version,),
     )
     original_tables = await _table_names(database)
 
@@ -518,7 +529,9 @@ async def test_failed_initialization_rolls_back_schema_and_allows_retry(database
 
     with monkeypatch.context() as patch:
         patch.setattr(
-            db_schema, "_migration_for_version", lambda version: fail_after_creating_schema,
+            db_schema,
+            "_migration_for_version",
+            lambda version: fail_after_creating_schema,
         )
         with pytest.raises(RuntimeError, match="Initialization interrupted"):
             await database.init_database()
@@ -579,7 +592,8 @@ async def test_current_database_rejects_unsupported_access_modes(database, acces
 
 async def test_concurrent_fresh_initialization_creates_one_complete_baseline(database):
     await asyncio.wait_for(
-        asyncio.gather(database.init_database(), database.init_database()), timeout=10,
+        asyncio.gather(database.init_database(), database.init_database()),
+        timeout=10,
     )
 
     assert set(SCHEMA_TABLES) == await _table_names(database)
@@ -664,14 +678,20 @@ async def test_reopened_pool_requires_schema_validation(database):
 
 async def test_failed_schema_validation_clears_initialized_state(database):
     await database.init_database()
-    await _execute(database, "INSERT INTO schema_migrations (version) VALUES (%s)",
-                   (db_schema.CURRENT_SCHEMA_VERSION + 1,))
+    await _execute(
+        database,
+        "INSERT INTO schema_migrations (version) VALUES (%s)",
+        (db_schema.CURRENT_SCHEMA_VERSION + 1,),
+    )
     with pytest.raises(RuntimeError, match="newer than supported"):
         await database.init_database()
     with pytest.raises(RuntimeError, match="Run init_database"):
         await stored_datasets(database)
-    await _execute(database, "DELETE FROM schema_migrations WHERE version = %s",
-                   (db_schema.CURRENT_SCHEMA_VERSION + 1,))
+    await _execute(
+        database,
+        "DELETE FROM schema_migrations WHERE version = %s",
+        (db_schema.CURRENT_SCHEMA_VERSION + 1,),
+    )
     await database.init_database()
     assert await stored_datasets(database) == []
 

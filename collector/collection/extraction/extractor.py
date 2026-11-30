@@ -29,7 +29,10 @@ from collector.url_utils import select_dataset_url
 
 
 def extract_page(
-    url: str, html: str, *, limits: ExtractionLimits = DEFAULT_EXTRACTION_LIMITS,
+    url: str,
+    html: str,
+    *,
+    limits: ExtractionLimits = DEFAULT_EXTRACTION_LIMITS,
     expected_identity: dict[str, str] | None = None,
 ) -> PageSnapshot:
     """Build a snapshot of the page and the dataset it describes.
@@ -45,14 +48,17 @@ def extract_page(
         raise ExtractionError("JSON-LD script was not closed.")
     canonical_url = select_dataset_url(url, parser.canonical_href)
     scope = select_dataset_scope(
-        parser.json_ld, url, canonical_url, citation_doi=parser.doi,
-        expected_identity=expected_identity, limits=limits,
+        parser.json_ld,
+        url,
+        canonical_url,
+        citation_doi=parser.doi,
+        expected_identity=expected_identity,
+        limits=limits,
     )
     scoped_json = list(scope.nodes)
     source_identity = identify_source(canonical_url)
-    publisher = (
-        _publisher_from_json_ld(scoped_json)
-        or (parser.publisher or source_identity.publisher if not scope.nodes else "")
+    publisher = _publisher_from_json_ld(scoped_json) or (
+        parser.publisher or source_identity.publisher if not scope.nodes else ""
     )
     geography = _dedupe(
         [
@@ -92,11 +98,14 @@ def extract_page(
         doi=(_doi_from_json_ld(scoped_json) or parser.doi) if not scope.ambiguous else "",
         dataset_url=canonical_url,
         diseases=tuple(_diseases_from_text(" ".join([title, h1, description, text])))
-        if not scope.ambiguous else (),
+        if not scope.ambiguous
+        else (),
         size_of_dataset=_size_from_json_ld(scoped_json),
         demographic_information=tuple(
             _demographics_from_text(" ".join([title, h1, description, text]))
-        ) if not scope.ambiguous else (),
+        )
+        if not scope.ambiguous
+        else (),
         sharing_license=_license_from_json_ld(scoped_json),
         modality_of_data=tuple(_modalities_from_json_ld(scoped_json)),
         description_of_dataset=description,

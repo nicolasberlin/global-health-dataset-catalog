@@ -23,7 +23,8 @@ class ApplicationLockLost(RuntimeError):
 
 
 _ownership: ContextVar[ApplicationOwnership | None] = ContextVar(
-    "application_ownership", default=None,
+    "application_ownership",
+    default=None,
 )
 
 
@@ -56,6 +57,7 @@ class ApplicationOwnership:
             self.lost.set()
             emit_event("application_ownership", outcome="lost")
             from app.workers.state import request_worker_stop
+
             request_worker_stop(force=True)
 
     async def check(self) -> None:
@@ -81,14 +83,16 @@ class ApplicationOwnership:
 
     async def _check_locked(self) -> None:
         self.require_held()
-        probe = asyncio.create_task(_fetchone(
-            self.connection,
-            """SELECT EXISTS(SELECT 1 FROM pg_locks
+        probe = asyncio.create_task(
+            _fetchone(
+                self.connection,
+                """SELECT EXISTS(SELECT 1 FROM pg_locks
                    WHERE locktype = 'advisory' AND pid = pg_backend_pid()
                      AND classid = %s::oid AND objid = %s::oid AND objsubid = 1
                      AND granted) AS held""",
-            ((self.key >> 32) & 0xFFFFFFFF, self.key & 0xFFFFFFFF),
-        ))
+                ((self.key >> 32) & 0xFFFFFFFF, self.key & 0xFFFFFFFF),
+            )
+        )
         try:
             done, _ = await asyncio.wait({probe}, timeout=self.probe_timeout)
             if not done or probe.result() != {"held": True}:
@@ -122,7 +126,8 @@ async def fence_worker_claim(connection) -> None:
         return  # Standalone database operations do not run an application runtime.
     ownership.require_held()
     row = await _fetchone(
-        connection, "SELECT generation FROM application_ownership WHERE singleton FOR SHARE",
+        connection,
+        "SELECT generation FROM application_ownership WHERE singleton FOR SHARE",
     )
     if ownership.generation is None or row != {"generation": ownership.generation}:
         ownership._mark_lost()
@@ -135,17 +140,25 @@ async def application_lock(*, probe_interval: float = 1.0, probe_timeout: float 
     if probe_interval <= 0 or probe_timeout <= 0:
         raise ValueError("Ownership probe intervals must be positive.")
     connection = await AsyncConnection.connect(
-        _database_url_from_env(), autocommit=True, row_factory=dict_row, connect_timeout=5,
+        _database_url_from_env(),
+        autocommit=True,
+        row_factory=dict_row,
+        connect_timeout=5,
     )
     monitor = None
     token = None
     try:
         await connection.execute("SET statement_timeout = '5s'")
-        identity = await _fetchone(connection, """SELECT hashtextextended(
-            'global-health-application:' || current_schema(), 0) AS key""")
+        identity = await _fetchone(
+            connection,
+            """SELECT hashtextextended(
+            'global-health-application:' || current_schema(), 0) AS key""",
+        )
         key = identity["key"]
         acquired = await _fetchone(
-            connection, "SELECT pg_try_advisory_lock(%s) AS acquired", (key,),
+            connection,
+            "SELECT pg_try_advisory_lock(%s) AS acquired",
+            (key,),
         )
         if acquired != {"acquired": True}:
             raise ApplicationAlreadyRunning(

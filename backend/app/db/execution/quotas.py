@@ -69,12 +69,15 @@ async def reserve_work(connection, admission: WorkAdmission | None, *, amount: i
         return
     if admission.max_active is not None:
         # One snapshot covers both queues: classification completion moves a slot between them.
-        row = await _fetchone(connection, """
+        row = await _fetchone(
+            connection,
+            """
             SELECT (SELECT count(*) FROM repository_candidates
                     WHERE classification_status IN ('queued', 'classifying'))
                  + (SELECT count(*) FROM collection_jobs
                     WHERE status IN ('pending', 'running')) AS active
-        """)
+        """,
+        )
         if row["active"] + amount > admission.max_active:
             raise QuotaExceeded(5, "The processing queue is full. Please try again later.")
     await reserve_quota_limits(connection, admission.quotas, amount=amount)
@@ -87,7 +90,9 @@ async def _consume_quota(connection, quota: QuotaLimit, *, amount: int) -> APIQu
     if quota.limit < 1 or amount < 1 or quota.window not in {"minute", "day"}:
         raise ValueError("Invalid quota limit, amount or window.")
     seconds = 60 if quota.window == "minute" else 86_400
-    row = await _fetchone(connection, """
+    row = await _fetchone(
+        connection,
+        """
         WITH quota_window AS (
             SELECT date_trunc(%s, statement_timestamp() AT TIME ZONE 'UTC')
                    AT TIME ZONE 'UTC' AS started_at
@@ -117,9 +122,22 @@ async def _consume_quota(connection, quota: QuotaLimit, *, amount: int) -> APIQu
                 + %s * INTERVAL '1 second' - statement_timestamp()
             )))::INTEGER) AS retry_after_seconds
         FROM quota_window
-    """, (quota.window, owner_id, operation, amount, amount, quota.limit, quota.limit,
-          owner_id, operation, seconds))
+    """,
+        (
+            quota.window,
+            owner_id,
+            operation,
+            amount,
+            amount,
+            quota.limit,
+            quota.limit,
+            owner_id,
+            operation,
+            seconds,
+        ),
+    )
     if row is None:
         raise RuntimeError("Quota consumption returned no result.")
-    return APIQuotaDecision(bool(row["allowed"]), int(row["request_count"]),
-                            int(row["retry_after_seconds"]))
+    return APIQuotaDecision(
+        bool(row["allowed"]), int(row["request_count"]), int(row["retry_after_seconds"])
+    )

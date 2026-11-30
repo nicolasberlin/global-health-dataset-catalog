@@ -47,21 +47,31 @@ def available(resource):
 
 def collect(url, payload, **kwargs):
     return collect_repository_candidate_with_report(
-        url, fetch_json=lambda _: payload,
+        url,
+        fetch_json=lambda _: payload,
         fetch_html=lambda _: pytest.fail("API resolution should be sufficient"),
-        classifier=Accept(), validate=available, **kwargs,
+        classifier=Accept(),
+        validate=available,
+        **kwargs,
     )
 
 
-@pytest.mark.parametrize("url", [
-    "http://zenodo.org/records/123", "https://zenodo.org.evil.test/records/123",
-    "https://user:secret@zenodo.org/records/123", "https://zenodo.org:8443/records/123",
-    "https://zenodo.org/records/0", "https://zenodo.org/communities/123",
-    "https://zenodo.org/records/123?version=2", "https://zenodo.org/api/records/123",
-    "https://dataverse.harvard.edu:bad/file.xhtml?fileId=123",
-    "https://user:secret@dataverse.harvard.edu/file.xhtml?fileId=123",
-    "https://dataverse.harvard.edu/file.xhtml?fileId=123&fileId=456",
-])
+@pytest.mark.parametrize(
+    "url",
+    [
+        "http://zenodo.org/records/123",
+        "https://zenodo.org.evil.test/records/123",
+        "https://user:secret@zenodo.org/records/123",
+        "https://zenodo.org:8443/records/123",
+        "https://zenodo.org/records/0",
+        "https://zenodo.org/communities/123",
+        "https://zenodo.org/records/123?version=2",
+        "https://zenodo.org/api/records/123",
+        "https://dataverse.harvard.edu:bad/file.xhtml?fileId=123",
+        "https://user:secret@dataverse.harvard.edu/file.xhtml?fileId=123",
+        "https://dataverse.harvard.edu/file.xhtml?fileId=123&fileId=456",
+    ],
+)
 def test_registry_does_not_resolve_unsupported_or_ambiguous_urls(url):
     assert default_registry(DEFAULT_CONFIG).select(url) is None
 
@@ -88,9 +98,13 @@ def test_zenodo_concept_doi_resolves_its_verified_version_and_excludes_pdf():
     assert result.report.coverage["checked"] == 0
 
 
-@pytest.mark.parametrize("field,value", [
-    ("conceptrecid", "999"), ("conceptdoi", "10.5281/zenodo.999"),
-])
+@pytest.mark.parametrize(
+    "field,value",
+    [
+        ("conceptrecid", "999"),
+        ("conceptdoi", "10.5281/zenodo.999"),
+    ],
+)
 def test_zenodo_concept_doi_rejects_unrelated_version(field, value):
     payload = json.loads((FIXTURES / "zenodo_transmission_pdf.json").read_text())
     payload[field] = value
@@ -139,9 +153,11 @@ def test_unc_study31_uses_api_and_collects_data_archive_without_html():
         return available(resource)
 
     result = collect_repository_candidate_with_report(
-        url, fetch_json=fetch_json,
+        url,
+        fetch_json=fetch_json,
         fetch_html=lambda _: pytest.fail("UNC should resolve through the API"),
-        classifier=Accept(), validate=validate,
+        classifier=Accept(),
+        validate=validate,
     )
     assert requested == [selected.api_url]
     assert checked == ["https://dataverse.unc.edu/api/access/datafile/7563340"]
@@ -163,7 +179,8 @@ def test_dataverse_metadata_version_id_is_never_used_as_download_id(dataverse_fi
 
 def test_dataverse_unwrapped_single_file_metadata_is_supported(dataverse_file):
     record = DataverseConnector(DEFAULT_CONFIG.dataverse_hosts).normalize(
-        DATAVERSE, [dataverse_file["data"]],
+        DATAVERSE,
+        [dataverse_file["data"]],
     )
     assert record.resources[0].url.endswith("/123")
 
@@ -172,7 +189,8 @@ def test_dataverse_unwrapped_single_file_metadata_is_supported(dataverse_file):
 def test_dataverse_missing_or_ambiguous_file_identity_is_not_guessed(data):
     with pytest.raises(ValueError):
         DataverseConnector(DEFAULT_CONFIG.dataverse_hosts).normalize(
-            DATAVERSE, {"status": "OK", "data": data},
+            DATAVERSE,
+            {"status": "OK", "data": data},
         )
 
 
@@ -192,7 +210,8 @@ def test_zenodo_metadata_survives_classification_and_collection(zenodo):
     assert dataset.record_identity["version"] == "1.2"
     assert dataset.discovery_method == "zenodo_api"
     assert dataset.metadata_provenance["doi"][0]["source_url"] == ZENODO.replace(
-        "/records/", "/api/records/",
+        "/records/",
+        "/api/records/",
     )
 
 
@@ -205,16 +224,22 @@ def test_zenodo_file_resolution_does_not_use_the_parent_doi_or_other_files(zenod
     assert dataset.record_identity["kind"] == "file"
     assert dataset.record_identity["parent_persistent_id"] == "10.5281/zenodo.123"
     assert [item.anchor for item in dataset.distributions] == ["survey.csv"]
-    enriched = enrich_from_repository(dataset, {
-        "url": url, "doi": zenodo["doi"], "metadata": {},
-    })
+    enriched = enrich_from_repository(
+        dataset,
+        {
+            "url": url,
+            "doi": zenodo["doi"],
+            "metadata": {},
+        },
+    )
     assert enriched.doi == ""
 
 
 def test_zenodo_file_names_are_decoded_without_widening_scope(zenodo):
     zenodo["files"][0]["key"] = "folder/survey data.csv"
     record = ZenodoConnector().normalize(
-        ZENODO + "/files/folder%2Fsurvey%20data.csv", zenodo,
+        ZENODO + "/files/folder%2Fsurvey%20data.csv",
+        zenodo,
     )
     assert len(record.resources) == 1
     assert record.resources[0].anchor == "folder/survey data.csv"
@@ -253,9 +278,11 @@ def test_rejection_stops_zenodo_collection_without_fallback(zenodo):
             return PageClassification(False)
 
     result = collect_repository_candidate_with_report(
-        ZENODO, fetch_json=lambda _: zenodo,
+        ZENODO,
+        fetch_json=lambda _: zenodo,
         fetch_html=lambda _: pytest.fail("A rejection must not trigger fallback"),
-        classifier=Reject(), validate=lambda _: pytest.fail("Rejected resources are not checked"),
+        classifier=Reject(),
+        validate=lambda _: pytest.fail("Rejected resources are not checked"),
     )
     assert not result.datasets
     assert result.report.method_attempts[0]["code"] == "page_rejected"
@@ -263,9 +290,15 @@ def test_rejection_stops_zenodo_collection_without_fallback(zenodo):
 
 def test_zenodo_resource_budget_is_shared_with_fallback(zenodo):
     file = copy.deepcopy(zenodo["files"][0])
-    zenodo["files"].append({**file, "key": "third.csv", "links": {
-        "self": "https://zenodo.org/files/third.csv",
-    }})
+    zenodo["files"].append(
+        {
+            **file,
+            "key": "third.csv",
+            "links": {
+                "self": "https://zenodo.org/files/third.csv",
+            },
+        }
+    )
     checked = []
 
     def unavailable(resource):
@@ -273,7 +306,10 @@ def test_zenodo_resource_budget_is_shared_with_fallback(zenodo):
         return ValidationResult(resource.url, resource.url, resource.format, False, 403)
 
     result = collect_repository_candidate_with_report(
-        ZENODO, fetch_json=lambda _: zenodo, classifier=Accept(), validate=unavailable,
+        ZENODO,
+        fetch_json=lambda _: zenodo,
+        classifier=Accept(),
+        validate=unavailable,
         fetch_html=lambda _: pytest.fail("All three resource checks were consumed"),
     )
     assert len(checked) == 3
@@ -281,11 +317,17 @@ def test_zenodo_resource_budget_is_shared_with_fallback(zenodo):
     assert not result.report.verification_complete
 
 
-@pytest.mark.parametrize("url,selected,other", [
-    (ZENODO + "/files/survey.csv", ZENODO + "/files/survey.csv", ZENODO + "/files/other.csv"),
-    (DATAVERSE, "https://dataverse.harvard.edu/api/access/datafile/123",
-     "https://dataverse.harvard.edu/api/access/datafile/456"),
-])
+@pytest.mark.parametrize(
+    "url,selected,other",
+    [
+        (ZENODO + "/files/survey.csv", ZENODO + "/files/survey.csv", ZENODO + "/files/other.csv"),
+        (
+            DATAVERSE,
+            "https://dataverse.harvard.edu/api/access/datafile/123",
+            "https://dataverse.harvard.edu/api/access/datafile/456",
+        ),
+    ],
+)
 def test_file_html_fallback_cannot_collect_other_files_or_parent_identity(url, selected, other):
     checks = []
 
@@ -301,7 +343,10 @@ def test_file_html_fallback_cannot_collect_other_files_or_parent_identity(url, s
         f'<a href="{other}">other.csv</a><a href="{selected}">survey.csv</a></html>'
     )
     result = collect_repository_candidate_with_report(
-        url, fetch_json=failed, classifier=Accept(), validate=validate,
+        url,
+        fetch_json=failed,
+        classifier=Accept(),
+        validate=validate,
         fetch_html=lambda _: FetchedPage(url, url, body, 200, "text/html"),
     )
     assert checks == [selected]
@@ -311,9 +356,15 @@ def test_file_html_fallback_cannot_collect_other_files_or_parent_identity(url, s
 
 def test_zenodo_browser_metadata_uses_the_selected_connector(zenodo, monkeypatch):
     session = BrowserSession("http://renderer", "test", DEFAULT_CONFIG)
-    monkeypatch.setattr(session, "request", lambda *args, **kwargs: {
-        "session_id": "test-session", "metadata": zenodo, "http_status": 200,
-    })
+    monkeypatch.setattr(
+        session,
+        "request",
+        lambda *args, **kwargs: {
+            "session_id": "test-session",
+            "metadata": zenodo,
+            "http_status": 200,
+        },
+    )
     resolved = session.render(ZENODO, metadata_url="https://zenodo.org/api/records/123")
     assert resolved.record.identity.platform == "zenodo"
     assert len(resolved.page.distributions) == 2
@@ -321,13 +372,27 @@ def test_zenodo_browser_metadata_uses_the_selected_connector(zenodo, monkeypatch
 
 def test_browser_malformed_optional_metadata_does_not_discard_html(monkeypatch):
     session = BrowserSession("http://renderer", "test", DEFAULT_CONFIG)
-    monkeypatch.setattr(session, "request", lambda *args, **kwargs: {
-        "session_id": "test-session", "metadata": {}, "http_status": 200,
-        "html": "<html>Health</html>", "final_url": ZENODO,
-    })
-    assert session.render(ZENODO, metadata_url=ZENODO.replace(
-        "/records/", "/api/records/",
-    )).html == "<html>Health</html>"
+    monkeypatch.setattr(
+        session,
+        "request",
+        lambda *args, **kwargs: {
+            "session_id": "test-session",
+            "metadata": {},
+            "http_status": 200,
+            "html": "<html>Health</html>",
+            "final_url": ZENODO,
+        },
+    )
+    assert (
+        session.render(
+            ZENODO,
+            metadata_url=ZENODO.replace(
+                "/records/",
+                "/api/records/",
+            ),
+        ).html
+        == "<html>Health</html>"
+    )
 
 
 def test_collection_can_parse_lists_without_weakening_catalog_fetches(monkeypatch):
@@ -343,7 +408,8 @@ def test_collection_can_parse_lists_without_weakening_catalog_fetches(monkeypatc
 def test_expired_collection_never_requests_zenodo_metadata():
     with collection_budget(seconds=-1):
         result = collect_repository_candidate_with_report(
-            ZENODO, fetch_json=lambda _: pytest.fail("Deadline expired"),
+            ZENODO,
+            fetch_json=lambda _: pytest.fail("Deadline expired"),
         )
     assert result.report.errors[0].code == "collection_budget_exhausted"
 
@@ -360,14 +426,16 @@ def test_pinned_dataverse_html_canonical_cannot_erase_the_requested_version():
     selected = default_registry(DEFAULT_CONFIG).select(url)
     assert selected is not None and selected.api_url is None
     body = (
-        '<html><title>Health data</title>'
+        "<html><title>Health data</title>"
         '<link rel="canonical" href="/dataset.xhtml?persistentId=doi:10.7910/DVN/X">'
         '<a href="/survey.csv">CSV</a></html>'
     )
     result = collect_repository_candidate_with_report(
-        url, fetch_json=lambda _: pytest.fail("The default API is not version-pinned"),
+        url,
+        fetch_json=lambda _: pytest.fail("The default API is not version-pinned"),
         fetch_html=lambda _: FetchedPage(url, url, body, 200, "text/html"),
-        classifier=Accept(), validate=available,
+        classifier=Accept(),
+        validate=available,
     )
     assert "version=1.0" in result.datasets[0].dataset_url
     assert result.datasets[0].record_identity["version"] == "1.0"
@@ -391,7 +459,10 @@ def test_html_recovery_retains_successful_api_identity_and_metadata(zenodo):
 
     body = '<html><title>Health data</title><a href="/survey.csv">CSV</a></html>'
     result = collect_repository_candidate_with_report(
-        ZENODO, fetch_json=lambda _: zenodo, classifier=Accept(), validate=validate,
+        ZENODO,
+        fetch_json=lambda _: zenodo,
+        classifier=Accept(),
+        validate=validate,
         fetch_html=lambda _: FetchedPage(ZENODO, ZENODO, body, 200, "text/html"),
     )
     dataset = result.datasets[0]
@@ -408,11 +479,12 @@ def test_file_html_fallback_never_assigns_the_parent_citation_doi():
         'content="10.5281/zenodo.123"><a href="/records/123/files/survey.csv">CSV</a></html>'
     )
     result = collect_repository_candidate_with_report(
-        url, classifier=Accept(), validate=available,
+        url,
+        classifier=Accept(),
+        validate=available,
         fetch_html=lambda _: FetchedPage(url, url, body, 200, "text/html"),
     )
     dataset = result.datasets[0]
     assert dataset.doi == ""
     assert dataset.record_identity["kind"] == "file"
     assert dataset.record_identity["native_id"] == "123/files/survey.csv"
-

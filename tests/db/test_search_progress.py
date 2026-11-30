@@ -1,4 +1,5 @@
 """Search snapshots preserve ownership and lifecycle without scheduling work."""
+
 from uuid import uuid4
 
 import pytest
@@ -33,11 +34,11 @@ async def test_auth_and_shared_job_do_not_grant_access_to_another_search(databas
     first = await database.complete_candidate_classification(alice["id"], "alice", decision())
     second = await database.complete_candidate_classification(bob["id"], "bob", decision())
     assert first.collection.job["id"] == second.collection.job["id"]
-    path = f'/collector/searches/{alice["search_session_id"]}/progress'
+    path = f"/collector/searches/{alice['search_session_id']}/progress"
     async with AsyncClient(transport=ASGITransport(app=api), base_url="http://test") as client:
         assert (await client.get(path)).status_code == 401
         denied = await client.get(path, headers=headers("bob"))
-        absent = await client.get(f'/collector/searches/{uuid4()}/progress', headers=headers("bob"))
+        absent = await client.get(f"/collector/searches/{uuid4()}/progress", headers=headers("bob"))
         assert denied.status_code == absent.status_code == 404
         assert denied.json() == absent.json()
         allowed = await client.get(path, headers=headers("alice"))
@@ -58,14 +59,20 @@ async def test_pending_and_rejected_candidates_need_no_polling(database):
 
 @pytest.mark.parametrize("count", [1, 10])
 async def test_query_count_is_constant_and_snapshot_does_not_mix_commits(
-    database, monkeypatch, count,
+    database,
+    monkeypatch,
+    count,
 ):
     await database.init_database()
     search = await database.create_search_session("test", "alice")
-    await database.save_repository_candidates(search["id"], "alice", [
-        RepositorySearchResult(title=f"Data {i}", url=f"https://example.org/{i}", source="test")
-        for i in range(count)
-    ])
+    await database.save_repository_candidates(
+        search["id"],
+        "alice",
+        [
+            RepositorySearchResult(title=f"Data {i}", url=f"https://example.org/{i}", source="test")
+            for i in range(count)
+        ],
+    )
     await database.complete_search_session(search["id"], "alice", origin="online")
     counts = []
     original = store._fetchall
@@ -76,9 +83,12 @@ async def test_query_count_is_constant_and_snapshot_does_not_mix_commits(
         if "FROM repository_candidates AS candidate" in sql:
             # Another connection commits after this snapshot has read candidates.
             async with _require_database_pool().connection() as writer:
-                await writer.execute("UPDATE repository_candidates "
-                                     "SET classification_status = 'queued' "
-                                     "WHERE search_session_id = %s", (search["id"],))
+                await writer.execute(
+                    "UPDATE repository_candidates "
+                    "SET classification_status = 'queued' "
+                    "WHERE search_session_id = %s",
+                    (search["id"],),
+                )
         return result
 
     monkeypatch.setattr(store, "_fetchall", observed)
@@ -139,7 +149,8 @@ async def test_associated_job_and_dataset_ids_win_over_other_work_at_same_url(da
         await connection.execute(
             "INSERT INTO dataset_discovery_observations "
             "(collection_job_id, dataset_id, source_url) "
-            "VALUES (%s, %s, %s)", (job_id, dataset_id, alice["url"]),
+            "VALUES (%s, %s, %s)",
+            (job_id, dataset_id, alice["url"]),
         )
     collection = (await read(alice["search_session_id"])).items[0].automatic_collection
     assert collection.job.id == job_id

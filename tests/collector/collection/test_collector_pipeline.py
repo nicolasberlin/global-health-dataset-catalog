@@ -73,7 +73,8 @@ def test_collection_passes_config_to_network_operations(monkeypatch):
 
     monkeypatch.setattr("collector.network.fetch.open_public_http_url", open_response)
     monkeypatch.setattr(
-        "collector.collection.validation.distributions.open_public_http_url", open_response,
+        "collector.collection.validation.distributions.open_public_http_url",
+        open_response,
     )
 
     # Consecutive runs must each bind their own settings, including a return
@@ -128,8 +129,7 @@ def test_collector_extracts_dataset_page_and_distributions():
     distributions = extract_distributions(page)
     assert {distribution.format for distribution in distributions} == {"API", "CSV", "XLSX"}
     assert all(
-        distribution.url != "https://example.org/files/report.pdf"
-        for distribution in distributions
+        distribution.url != "https://example.org/files/report.pdf" for distribution in distributions
     )
 
 
@@ -189,6 +189,7 @@ def test_collected_dataset_rejects_invalid_dataset_url(dataset_url):
             uploader="",
             dataset_signals={},
         )
+
 
 def test_extract_page_builds_normalized_business_metadata():
     page = extract_page("https://example.org/data/catalog", DATASET_HTML)
@@ -463,7 +464,10 @@ def test_distribution_validation_falls_back_to_partial_get():
     ],
 )
 def test_collect_source_retains_verified_distribution_format(
-    resource_url, initial_format, content_type, expected_format,
+    resource_url,
+    initial_format,
+    content_type,
+    expected_format,
 ):
     distribution = DistributionCandidate(
         url=resource_url,
@@ -479,7 +483,8 @@ def test_collect_source_retains_verified_distribution_format(
             final_url=f"https://data.example.org/mortality.{expected_format.lower()}",
             status_code=200,
             headers={"content-type": content_type},
-            body_sample=b'{"data": [{"country": "CH"}]}' if expected_format == "JSON"
+            body_sample=b'{"data": [{"country": "CH"}]}'
+            if expected_format == "JSON"
             else b"country,value\nCH,10\n",
         )
 
@@ -590,7 +595,8 @@ def test_collect_repository_candidate_records_page_fetch_errors():
         raise PageFetchError(f"Could not fetch URL: {url}")
 
     result = collect_repository_candidate_with_report(
-        "https://example.org/datasets/unavailable", fetch_html=fake_fetch_html,
+        "https://example.org/datasets/unavailable",
+        fetch_html=fake_fetch_html,
         classifier=AcceptingPageClassifier(),
     )
     assert not result.datasets

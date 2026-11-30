@@ -35,9 +35,7 @@ from app.policies.quotas import (
     validate_quota_configuration,
 )
 
-_HOST_LABEL = re.compile(
-    r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?"
-)
+_HOST_LABEL = re.compile(r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?")
 
 APIQuotaOperation = Literal[
     "repository_search",
@@ -134,7 +132,8 @@ async def enforce_public_online_quota(principal: APIPrincipal) -> None:
 
 
 async def enforce_session_creation_quota(
-    request: Request, settings: VisitorSessionSettings,
+    request: Request,
+    settings: VisitorSessionSettings,
 ) -> None:
     with quota_http_errors():
         client_key = public_client_key(request, settings)
@@ -150,7 +149,9 @@ def public_client_key(request: Request, settings: VisitorSessionSettings) -> str
     if isinstance(address, ipaddress.IPv6Address):
         address = address.ipv4_mapped or ipaddress.ip_network(f"{address}/64", strict=False)
     digest = hmac.new(
-        settings.secret.encode(), f"public-ip:{address}".encode(), "sha256",
+        settings.secret.encode(),
+        f"public-ip:{address}".encode(),
+        "sha256",
     ).hexdigest()
     return f"public:ip:{digest}"
 
@@ -160,12 +161,17 @@ def quota_http_errors() -> Iterator[None]:
     try:
         yield
     except QuotaExceeded as exception:
-        raise HTTPException(status_code=429, detail=str(exception), headers={
-            "Retry-After": str(exception.retry_after_seconds),
-        }) from exception
+        raise HTTPException(
+            status_code=429,
+            detail=str(exception),
+            headers={
+                "Retry-After": str(exception.retry_after_seconds),
+            },
+        ) from exception
     except QuotaUnavailable as exception:
         raise HTTPException(
-            status_code=503, detail="API quota service is unavailable.",
+            status_code=503,
+            detail="API quota service is unavailable.",
         ) from exception
 
 
@@ -205,10 +211,7 @@ def _is_valid_hostname(hostname: str | None) -> bool:
     if len(hostname) > 253:
         return False
 
-    return all(
-        _HOST_LABEL.fullmatch(label) is not None
-        for label in hostname.split(".")
-    )
+    return all(_HOST_LABEL.fullmatch(label) is not None for label in hostname.split("."))
 
 
 def api_cors_origins() -> list[str]:
@@ -223,12 +226,18 @@ def api_cors_origins() -> list[str]:
             raise RuntimeError(
                 "API_CORS_ORIGINS must contain valid HTTP(S) origins."
             ) from exception
-        if (parsed.scheme not in {"http", "https"}
-                or not _is_valid_hostname(parsed.hostname) or parsed.path
-                or parsed.query or parsed.fragment or parsed.username is not None
-                or parsed.password is not None
-                or parsed.netloc.endswith(":")
-                or any(character.isspace() for character in origin) or "\\" in origin):
+        if (
+            parsed.scheme not in {"http", "https"}
+            or not _is_valid_hostname(parsed.hostname)
+            or parsed.path
+            or parsed.query
+            or parsed.fragment
+            or parsed.username is not None
+            or parsed.password is not None
+            or parsed.netloc.endswith(":")
+            or any(character.isspace() for character in origin)
+            or "\\" in origin
+        ):
             raise RuntimeError(
                 "API_CORS_ORIGINS must contain explicit HTTP(S) origins without paths."
             )

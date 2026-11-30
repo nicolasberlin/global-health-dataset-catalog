@@ -32,4 +32,3 @@ def epfl_rcp_chat_completions_provider_config(
         request_body_builder=request_body_builder,
         response_text_extractor=extract_chat_completions_message_text,
     )
-

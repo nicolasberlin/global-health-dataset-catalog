@@ -61,8 +61,9 @@ class Accept:
         return PageClassification(accepted=True)
 
 
-def collect_record_page(page, *, config=None, validate=None, classifier=None,
-                        fetch_html=None, browser=None):
+def collect_record_page(
+    page, *, config=None, validate=None, classifier=None, fetch_html=None, browser=None
+):
     """Run real record collection with a synthetic metadata connector, never live discovery."""
     from types import SimpleNamespace
 
@@ -81,11 +82,16 @@ def collect_record_page(page, *, config=None, validate=None, classifier=None,
 
         def normalize(self, url, payload):
             return NormalizedRecord(
-                identity=identity, landing_url=page.url,
-                metadata_source_url=page.url, title=page.title or "Health data",
-                description=page.description, publisher=page.publisher,
-                publication_date=page.date_of_publication, license=page.sharing_license,
-                doi=page.doi, resources=page.distributions,
+                identity=identity,
+                landing_url=page.url,
+                metadata_source_url=page.url,
+                title=page.title or "Health data",
+                description=page.description,
+                publisher=page.publisher,
+                publication_date=page.date_of_publication,
+                license=page.sharing_license,
+                doi=page.doi,
+                resources=page.distributions,
             )
 
         def scope_resources(self, url, resources, known_record=None):
@@ -96,9 +102,13 @@ def collect_record_page(page, *, config=None, validate=None, classifier=None,
             return SimpleNamespace(connector=Connector(), api_url=page.url)
 
     return collect_repository_candidate_with_report(
-        page.url, config=config or DEFAULT_CONFIG,
-        classifier=classifier or Accept(), validate=validate,
-        fetch_json=lambda _: {}, registry=Registry(), browser=browser,
+        page.url,
+        config=config or DEFAULT_CONFIG,
+        classifier=classifier or Accept(),
+        validate=validate,
+        fetch_json=lambda _: {},
+        registry=Registry(),
+        browser=browser,
         fetch_html=fetch_html or (lambda url: FetchedPage(url, url, "", 200, "text/html")),
     )
 

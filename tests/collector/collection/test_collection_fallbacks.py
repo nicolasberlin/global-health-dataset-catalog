@@ -30,12 +30,15 @@ def available(distribution):
 
 @pytest.mark.parametrize("first_available", [0, 1, 2, 3, None])
 def test_ranked_distinct_links_are_tried_until_success_or_three_attempts(first_available):
-    links = [DistributionCandidate(f"https://example.org/{index}.csv", "CSV", .9 - index / 10)
-             for index in range(4)]
+    links = [
+        DistributionCandidate(f"https://example.org/{index}.csv", "CSV", 0.9 - index / 10)
+        for index in range(4)
+    ]
     # Same URL with a different format must not consume a second attempt.
-    duplicate = replace(links[0], format="API", probability=.85)
-    discovered = ResolvedPage(PAGE_URL, "ckan", title="Health data",
-                                distributions=tuple(reversed([*links, duplicate])))
+    duplicate = replace(links[0], format="API", probability=0.85)
+    discovered = ResolvedPage(
+        PAGE_URL, "ckan", title="Health data", distributions=tuple(reversed([*links, duplicate]))
+    )
     probes = []
     classifier = Classifier()
 
@@ -66,8 +69,9 @@ def test_ranked_distinct_links_are_tried_until_success_or_three_attempts(first_a
 
 
 def test_attempt_and_saved_limits_are_independent():
-    links = tuple(DistributionCandidate(f"https://example.org/{i}.csv", "CSV", .9)
-                  for i in range(5))
+    links = tuple(
+        DistributionCandidate(f"https://example.org/{i}.csv", "CSV", 0.9) for i in range(5)
+    )
     probes = []
 
     def validate(item):
@@ -86,9 +90,14 @@ def test_attempt_and_saved_limits_are_independent():
 def test_non_html_response_is_not_classified_as_a_page():
     classifier = Classifier()
     result = collect_repository_candidate_with_report(
-        PAGE_URL, classifier=classifier,
+        PAGE_URL,
+        classifier=classifier,
         fetch_html=lambda url: FetchedPage(
-            url, url, '{"title":"Health"}', 200, "application/json",
+            url,
+            url,
+            '{"title":"Health"}',
+            200,
+            "application/json",
         ),
     )
     assert classifier.pages == []

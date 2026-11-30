@@ -62,5 +62,4 @@ class RepositorySearchProvider(Protocol):
 
     name: str
 
-    def search(self, query: str) -> RepositorySearchResponse:
-        ...
+    def search(self, query: str) -> RepositorySearchResponse: ...

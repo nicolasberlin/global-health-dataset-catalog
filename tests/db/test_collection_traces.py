@@ -1,4 +1,3 @@
-
 import pytest
 from app.db.collection.traces.reading import read_collection_trace
 from app.db.collection.traces.sanitization import safe_url

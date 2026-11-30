@@ -274,10 +274,23 @@ From the repository root, after installing development dependencies:
 
 ```sh
 .venv/bin/ruff check .
+.venv/bin/ruff format --check .
 .venv/bin/pytest tests --ignore=tests/packaging --ignore=tests/e2e
 .venv/bin/pytest search_lab/tests
 git diff --check
 ```
+
+Install the Git hooks once per checkout to run both Ruff checks on staged Python
+files before each commit.
+
+```sh
+uv tool install 'pre-commit>=4.4.0'
+pre-commit install
+pre-commit run --all-files
+```
+
+The hooks use the Ruff version in `uv.lock` and report formatting changes needed.
+Run `.venv/bin/ruff format path/to/file.py` to apply them before staging the file.
 
 ### Disposable PostgreSQL for integration tests
 

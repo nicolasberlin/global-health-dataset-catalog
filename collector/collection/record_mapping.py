@@ -21,8 +21,11 @@ def to_strategy_result(record: NormalizedRecord, method: str) -> StrategyResult:
             hosting_platform=record.identity.platform,
             record_identity={
                 **record.identity.to_dict(),
-                **({"parent_persistent_id": record.parent_persistent_id}
-                   if record.parent_persistent_id else {}),
+                **(
+                    {"parent_persistent_id": record.parent_persistent_id}
+                    if record.parent_persistent_id
+                    else {}
+                ),
             },
             metadata_source_url=record.metadata_source_url,
         ),
@@ -32,4 +35,3 @@ def to_strategy_result(record: NormalizedRecord, method: str) -> StrategyResult:
         final_url=record.landing_url,
         http_status=200,
     )
-

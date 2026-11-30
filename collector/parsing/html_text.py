@@ -17,8 +17,22 @@ from collector.parsing.limits import (
 SKIP_TEXT_TAGS = {"script", "style", "noscript", "svg"}
 
 
-VOID_TAGS = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta",
-             "param", "source", "track", "wbr"}
+VOID_TAGS = {
+    "area",
+    "base",
+    "br",
+    "col",
+    "embed",
+    "hr",
+    "img",
+    "input",
+    "link",
+    "meta",
+    "param",
+    "source",
+    "track",
+    "wbr",
+}
 
 
 class _BoundedHTMLParser(HTMLParser):
@@ -35,19 +49,26 @@ class _BoundedHTMLParser(HTMLParser):
 
     def _retain(self, text: str) -> str:
         self.evidence_chars += len(text)
-        enforce_limit(self.evidence_chars, self.limits.max_evidence_chars,
-                      "Extraction evidence size limit exceeded.")
+        enforce_limit(
+            self.evidence_chars,
+            self.limits.max_evidence_chars,
+            "Extraction evidence size limit exceeded.",
+        )
         return text
 
     def _start(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         self._node()
         for name, value in attrs:
-            enforce_limit(len(name) + len(value or ""), self.limits.max_attribute_chars,
-                          "HTML attribute size limit exceeded.")
+            enforce_limit(
+                len(name) + len(value or ""),
+                self.limits.max_attribute_chars,
+                "HTML attribute size limit exceeded.",
+            )
             self._retain(name + (value or ""))
         if tag not in VOID_TAGS:
-            enforce_limit(len(self.stack) + 1, self.limits.max_html_depth,
-                          "HTML nesting limit exceeded.")
+            enforce_limit(
+                len(self.stack) + 1, self.limits.max_html_depth, "HTML nesting limit exceeded."
+            )
             self.stack.append(tag)
 
     def _end(self, tag: str) -> None:

@@ -79,13 +79,16 @@ async def test_worker_keeps_slot_and_persists_partial_result_after_expiration(
 
     def collect_owned(_url, *, classifier, **options):
         return collect(
-            [page("one", links=2)], validate=validate,
+            [page("one", links=2)],
+            validate=validate,
             config=CollectorConfig(collection_max_duration_seconds=5, max_distributions_saved=2),
         )
 
     # Stop a second job without making a provider call if the worker claims it after release.
     monkeypatch.setattr(
-        collection_worker, "collect_repository_candidate_with_report", collect_owned,
+        collection_worker,
+        "collect_repository_candidate_with_report",
+        collect_owned,
     )
     async with persisted_workers(
         collection_worker.CollectionWorker(), concurrency=1, poll_interval=0.01

@@ -320,7 +320,11 @@ def tls_certificate(tmp_path_factory):
 )
 @pytest.mark.parametrize("transport", ["public", "trusted"])
 def test_real_tls_preserves_sni_and_verifies_certificate(
-    monkeypatch, tls_certificate, hostname, trusted, transport,
+    monkeypatch,
+    tls_certificate,
+    hostname,
+    trusted,
+    transport,
 ):
     certificate, key = tls_certificate
     server_context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
@@ -367,7 +371,8 @@ def test_real_tls_preserves_sni_and_verifies_certificate(
         if transport == "public":
             return open_public_http_url(Request(url), timeout=3)
         return build_opener(
-            ProxyHandler({}), DeadlineHTTPSHandler(context=create_context()),
+            ProxyHandler({}),
+            DeadlineHTTPSHandler(context=create_context()),
         ).open(Request(url), timeout=3)
 
     thread = threading.Thread(target=serve, daemon=True)

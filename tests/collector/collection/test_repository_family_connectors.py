@@ -225,13 +225,18 @@ def test_failed_related_request_counts_prior_metadata_attempts(cases, kind):
         if metadata_url == api:
             return JsonResponse(api, api, 200, "application/json", mapping[api], request_attempts=2)
         error = CollectionTransportError(
-            "repository_http_error", "fetch", http_status=503, final_url=metadata_url,
+            "repository_http_error",
+            "fetch",
+            http_status=503,
+            final_url=metadata_url,
         )
         error.request_attempts = 3
         raise error
 
     result = collect_repository_candidate_with_report(
-        url, registry=ConnectorRegistry([connector]), fetch_json=fetch,
+        url,
+        registry=ConnectorRegistry([connector]),
+        fetch_json=fetch,
         fetch_html=lambda _: FetchedPage(url, url, "<html>No data</html>", 200, "text/html"),
     )
     attempt = result.report.method_attempts[0]
@@ -255,7 +260,9 @@ def test_metadata_identity_mismatch_fails_before_file_reads(cases, kind):
         connector.fetch_metadata(url, transport(mapping, calls))
     assert calls == [api]
     result = collect_repository_candidate_with_report(
-        url, registry=ConnectorRegistry([connector]), fetch_json=transport(mapping, []),
+        url,
+        registry=ConnectorRegistry([connector]),
+        fetch_json=transport(mapping, []),
         fetch_html=lambda _: FetchedPage(url, url, "<html>No data</html>", 200, "text/html"),
     )
     attempt = result.report.method_attempts[0]
@@ -300,7 +307,9 @@ def test_pdf_mime_is_excluded_even_without_filename_extension(cases):
     file.update(key="paper", mimetype="application/pdf")
     file["links"]["content"] = api + "/files/paper/content"
     result = collect_repository_candidate_with_report(
-        url, registry=ConnectorRegistry([connector]), fetch_json=transport(mapping, []),
+        url,
+        registry=ConnectorRegistry([connector]),
+        fetch_json=transport(mapping, []),
         fetch_html=lambda _: pytest.fail("PDF listing must not require HTML"),
         validate=lambda _: pytest.fail("PDF content must not be downloaded"),
     )

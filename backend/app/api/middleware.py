@@ -27,8 +27,9 @@ def configured_max_request_body_bytes() -> int:
 
 def configured_request_body_timeout_seconds() -> float:
     try:
-        value = float(os.getenv("API_REQUEST_BODY_TIMEOUT_SECONDS",
-                                str(DEFAULT_REQUEST_BODY_TIMEOUT_SECONDS)))
+        value = float(
+            os.getenv("API_REQUEST_BODY_TIMEOUT_SECONDS", str(DEFAULT_REQUEST_BODY_TIMEOUT_SECONDS))
+        )
     except ValueError as exception:
         raise RuntimeError("API_REQUEST_BODY_TIMEOUT_SECONDS must be a number.") from exception
     if not math.isfinite(value) or not 1 <= value <= 120:
@@ -44,16 +45,24 @@ class RequestBodyLimitMiddleware:
     Place CORS outside this middleware so browsers can read its 413 responses.
     """
 
-    def __init__(self, app: ASGIApp, *, max_body_bytes: int | None = None,
-                 body_timeout_seconds: float | None = None) -> None:
+    def __init__(
+        self,
+        app: ASGIApp,
+        *,
+        max_body_bytes: int | None = None,
+        body_timeout_seconds: float | None = None,
+    ) -> None:
         self.app = app
         self.max_body_bytes = (
             configured_max_request_body_bytes() if max_body_bytes is None else max_body_bytes
         )
         if type(self.max_body_bytes) is not int or self.max_body_bytes < 1:
             raise ValueError("max_body_bytes must be a positive integer.")
-        self.body_timeout_seconds = (configured_request_body_timeout_seconds()
-                                     if body_timeout_seconds is None else body_timeout_seconds)
+        self.body_timeout_seconds = (
+            configured_request_body_timeout_seconds()
+            if body_timeout_seconds is None
+            else body_timeout_seconds
+        )
         if not math.isfinite(self.body_timeout_seconds) or self.body_timeout_seconds <= 0:
             raise ValueError("body_timeout_seconds must be positive and finite.")
 
@@ -85,8 +94,9 @@ class RequestBodyLimitMiddleware:
                 headers = {"Cache-Control": "no-store"}
                 if scope.get("http_version", "1.1").startswith("1."):
                     headers["Connection"] = "close"
-                await JSONResponse({"detail": "Request body timed out."}, status_code=408,
-                                   headers=headers)(scope, receive, send)
+                await JSONResponse(
+                    {"detail": "Request body timed out."}, status_code=408, headers=headers
+                )(scope, receive, send)
                 return
             if message["type"] == "http.disconnect":
                 return  # Never execute a command from an incomplete body.

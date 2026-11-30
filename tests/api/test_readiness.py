@@ -50,7 +50,9 @@ def pool(monkeypatch):
 
 
 async def test_success_reuses_pool_and_does_not_initialize_or_call_models(
-    client, pool, monkeypatch,
+    client,
+    pool,
+    monkeypatch,
 ):
     initialize = AsyncMock(side_effect=AssertionError("Must not migrate during probes"))
     create_client = Mock(side_effect=AssertionError("Must not construct an LLM client"))
@@ -82,7 +84,9 @@ async def test_uninitialized_state_is_unavailable(client, pool, monkeypatch, sta
 
 
 async def test_missing_configuration_recovers_without_database_or_provider_calls(
-    client, pool, monkeypatch,
+    client,
+    pool,
+    monkeypatch,
 ):
     variable = voter_factory._DEFAULT_VOTERS[0].api_key_env_var
     monkeypatch.delenv(variable)
@@ -121,7 +125,9 @@ async def test_acquisition_timeout_and_recovery(client, pool):
 
 
 async def test_total_budget_includes_acquisition_and_closes_before_cancellation(
-    client, pool, monkeypatch,
+    client,
+    pool,
+    monkeypatch,
 ):
     monkeypatch.setattr(db, "READINESS_TIMEOUT_SECONDS", 0.15)
     acquire = pool.connection.side_effect
@@ -215,7 +221,9 @@ async def test_health_never_checks_database_or_model_configuration(client, monke
 
 @pytest.mark.parametrize("fail_startup", [False, True])
 async def test_lifespan_marks_ready_only_after_startup_and_before_worker_shutdown(
-    client, monkeypatch, fail_startup,
+    client,
+    monkeypatch,
+    fail_startup,
 ):
     close = AsyncMock()
     monkeypatch.setattr(lifecycle, "configure_operational_logging", Mock())
@@ -245,10 +253,13 @@ async def test_lifespan_marks_ready_only_after_startup_and_before_worker_shutdow
             raise RuntimeError("failed initialization")
 
     ownership.activate.side_effect = startup_step
-    for name in ("init_database", "mark_interrupted_votes_error",
-                 "mark_interrupted_search_sessions_error",
-                 "mark_interrupted_candidate_classifications_error",
-                 "mark_interrupted_collection_jobs_error"):
+    for name in (
+        "init_database",
+        "mark_interrupted_votes_error",
+        "mark_interrupted_search_sessions_error",
+        "mark_interrupted_candidate_classifications_error",
+        "mark_interrupted_collection_jobs_error",
+    ):
         monkeypatch.setattr(lifecycle, name, startup_step)
 
     @asynccontextmanager

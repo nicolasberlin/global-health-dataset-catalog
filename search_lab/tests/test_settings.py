@@ -75,9 +75,7 @@ def test_experiment_writes_beneath_shared_lab_storage(lab_storage, monkeypatch, 
         assert request.url.path.endswith("/diagnostics")
         return httpx.Response(200, json=diagnostics)
 
-    client = httpx.Client(
-        base_url="http://127.0.0.1:8011", transport=httpx.MockTransport(respond)
-    )
+    client = httpx.Client(base_url="http://127.0.0.1:8011", transport=httpx.MockTransport(respond))
     monkeypatch.setattr(experiment.httpx, "Client", lambda **kwargs: client)
 
     experiment.main()

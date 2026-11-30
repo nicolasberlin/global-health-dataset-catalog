@@ -119,8 +119,12 @@ def start(root=PROJECT_ROOT, *, application="app.main:app"):
     environment = local_environment(_read_values(config), root=root)
     _start_database(root, config, environment)
     command = _api_command(
-        root, application, "--host", environment["API_BIND_ADDRESS"],
-        "--port", environment["API_PORT"],
+        root,
+        application,
+        "--host",
+        environment["API_BIND_ADDRESS"],
+        "--port",
+        environment["API_PORT"],
     )
     print("Starting the local API. PostgreSQL stays running after Ctrl+C.", flush=True)
     os.execvpe(sys.executable, command, environment)
@@ -136,8 +140,10 @@ def _prompt_model_keys() -> dict[str, str]:
                 value = getpass(f"{name}: ").strip()
             except (EOFError, GetPassWarning, OSError):
                 raise SetupError("Enter the model keys in an interactive terminal.") from None
-            if not value or value.startswith("replace-") or any(
-                not 33 <= ord(char) <= 126 for char in value
+            if (
+                not value
+                or value.startswith("replace-")
+                or any(not 33 <= ord(char) <= 126 for char in value)
             ):
                 raise SetupError(f"{name} must be a nonempty ASCII token without spaces.")
             keys[name] = value
@@ -146,15 +152,21 @@ def _prompt_model_keys() -> dict[str, str]:
 
 @contextmanager
 def managed_local_api(
-    root: Path, base_url: str, *, processing: bool,
+    root: Path,
+    base_url: str,
+    *,
+    processing: bool,
 ) -> Iterator[subprocess.Popen[bytes] | None]:
     """Own an API for this client invocation if its configured local address is free."""
     config = root / ".env.api"
     address = urlsplit(base_url)
     host, port = address.hostname, address.port
     if (
-        os.name != "posix" or address.scheme != "http" or address.path
-        or host not in {"127.0.0.1", "::1"} or not port
+        os.name != "posix"
+        or address.scheme != "http"
+        or address.path
+        or host not in {"127.0.0.1", "::1"}
+        or not port
         or not (config.is_file() or config.is_symlink())
     ):
         yield None
@@ -172,9 +184,8 @@ def managed_local_api(
             yield None
             return
         values = _read_values(config)
-        if (
-            host != values.get("API_BIND_ADDRESS", "127.0.0.1")
-            or str(port) != values.get("API_PORT", "8001")
+        if host != values.get("API_BIND_ADDRESS", "127.0.0.1") or str(port) != values.get(
+            "API_PORT", "8001"
         ):
             listener.close()
             yield None
@@ -197,14 +208,23 @@ def managed_local_api(
         fd = listener.fileno()
         # The inherited listener guarantees that the client reaches the process it started.
         command = _api_command(
-            root, app, "--fd", str(fd), "--no-access-log", "--timeout-graceful-shutdown", "5",
+            root,
+            app,
+            "--fd",
+            str(fd),
+            "--no-access-log",
+            "--timeout-graceful-shutdown",
+            "5",
         )
         if not processing:
             command.append("--factory")
         process = None
         try:
             process = subprocess.Popen(
-                command, cwd=root, env={**environment, **keys}, pass_fds=(fd,),
+                command,
+                cwd=root,
+                env={**environment, **keys},
+                pass_fds=(fd,),
                 stdin=subprocess.DEVNULL,
             )
             del keys

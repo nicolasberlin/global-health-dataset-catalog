@@ -146,11 +146,16 @@ async def test_explicit_migration_mode_verifies_without_ddl(monkeypatch):
     monkeypatch.setattr(lifecycle, "application_lock", lock)
     for name in ("configure_operational_logging", "validate_api_security_configuration"):
         monkeypatch.setattr(lifecycle, name, Mock())
-    for name in ("open_database_pool", "close_database_pool", "init_database",
-                 "validate_database_schema", "mark_interrupted_votes_error",
-                 "mark_interrupted_search_sessions_error",
-                 "mark_interrupted_candidate_classifications_error",
-                 "mark_interrupted_collection_jobs_error"):
+    for name in (
+        "open_database_pool",
+        "close_database_pool",
+        "init_database",
+        "validate_database_schema",
+        "mark_interrupted_votes_error",
+        "mark_interrupted_search_sessions_error",
+        "mark_interrupted_candidate_classifications_error",
+        "mark_interrupted_collection_jobs_error",
+    ):
         monkeypatch.setattr(lifecycle, name, AsyncMock())
     monkeypatch.setattr(lifecycle, "persisted_workers", group)
     async with lifecycle.lifespan(main.app):
@@ -162,8 +167,13 @@ async def test_explicit_migration_mode_verifies_without_ddl(monkeypatch):
 
 async def test_local_read_api_opens_catalogue_and_refuses_commands_without_model_keys(monkeypatch):
     monkeypatch.setenv("API_AUTH_MODE", "local")
-    for name in ("open_database_pool", "close_database_pool", "validate_database_schema",
-                 "init_database", "mark_interrupted_search_sessions_error"):
+    for name in (
+        "open_database_pool",
+        "close_database_pool",
+        "validate_database_schema",
+        "init_database",
+        "mark_interrupted_search_sessions_error",
+    ):
         monkeypatch.setattr(lifecycle, name, AsyncMock())
     workers = Mock()
     monkeypatch.setattr(lifecycle, "persisted_workers", workers)
@@ -175,7 +185,9 @@ async def test_local_read_api_opens_catalogue_and_refuses_commands_without_model
             assert (await client.get("/health")).status_code == 200
             assert (await client.get("/ready")).status_code == 503
             response = await client.post(
-                "/collector/searches", json={"query": "malaria"}, headers={"Idempotency-Key": "1"},
+                "/collector/searches",
+                json={"query": "malaria"},
+                headers={"Idempotency-Key": "1"},
             )
             assert response.status_code == 503
     lifecycle.open_database_pool.assert_awaited_once()
@@ -189,9 +201,13 @@ async def test_local_read_api_opens_catalogue_and_refuses_commands_without_model
 
 async def test_startup_activates_generation_then_recovers_parents_before_votes(monkeypatch):
     events = []
-    ownership = Mock(healthy=True, lost=asyncio.Event(), activate=AsyncMock(
-        side_effect=lambda: events.append("activate"),
-    ))
+    ownership = Mock(
+        healthy=True,
+        lost=asyncio.Event(),
+        activate=AsyncMock(
+            side_effect=lambda: events.append("activate"),
+        ),
+    )
 
     @asynccontextmanager
     async def lock():
@@ -208,8 +224,12 @@ async def test_startup_activates_generation_then_recovers_parents_before_votes(m
     monkeypatch.setattr(lifecycle, "application_lock", lock)
     for name in ("configure_operational_logging", "validate_api_security_configuration"):
         monkeypatch.setattr(lifecycle, name, Mock())
-    for name in ("open_database_pool", "close_database_pool", "init_database",
-                 "validate_database_schema"):
+    for name in (
+        "open_database_pool",
+        "close_database_pool",
+        "init_database",
+        "validate_database_schema",
+    ):
         monkeypatch.setattr(lifecycle, name, AsyncMock())
     for name, event in (
         ("mark_interrupted_search_sessions_error", "search"),
@@ -218,7 +238,9 @@ async def test_startup_activates_generation_then_recovers_parents_before_votes(m
         ("mark_interrupted_votes_error", "votes"),
     ):
         monkeypatch.setattr(
-            lifecycle, name, AsyncMock(side_effect=lambda event=event: events.append(event)),
+            lifecycle,
+            name,
+            AsyncMock(side_effect=lambda event=event: events.append(event)),
         )
     monkeypatch.setattr(lifecycle, "persisted_workers", group)
     async with lifecycle.lifespan(main.app):

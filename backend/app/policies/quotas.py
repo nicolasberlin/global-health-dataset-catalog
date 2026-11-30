@@ -64,8 +64,11 @@ def classification_admission(owner_id: str, client_key: str | None) -> WorkAdmis
     if client_key is None:
         return WorkAdmission(quotas)
     return WorkAdmission(
-        quotas=(*quotas, public_ip_quota(client_key, "repository_classification"),
-                public_daily_quota("work_daily")),
+        quotas=(
+            *quotas,
+            public_ip_quota(client_key, "repository_classification"),
+            public_daily_quota("work_daily"),
+        ),
         max_active=_limit(*_PUBLIC_LIMITS["active"]),
         max_candidates=_limit(*_PUBLIC_LIMITS["candidates"]),
     )

@@ -68,8 +68,9 @@ def extract_distributions(page: PageSnapshot) -> list[DistributionCandidate]:
     scoped = page.dataset_json_ld
     allow_html_links = True
     if scoped is None:
-        scope = select_dataset_scope(page.json_ld, page.url, page.canonical_url,
-                                     citation_doi=page.doi)
+        scope = select_dataset_scope(
+            page.json_ld, page.url, page.canonical_url, citation_doi=page.doi
+        )
         if scope.ambiguous:
             return []
         scoped = scope.nodes
@@ -150,7 +151,8 @@ def _candidate_from_link(link: LinkCandidate) -> DistributionCandidate | None:
 
 
 def _schema_distribution_candidates(
-    page: PageSnapshot, scoped: tuple[object, ...],
+    page: PageSnapshot,
+    scoped: tuple[object, ...],
 ) -> list[DistributionCandidate]:
     candidates: list[DistributionCandidate] = []
 

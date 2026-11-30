@@ -4,6 +4,7 @@ main.create_app() registers this router. For example, /searches in routes/search
 becomes /collector/searches here. This module only registers routes; their
 handlers and the background workers perform the actual work.
 """
+
 from fastapi import APIRouter
 
 from app.api.routes.catalog import router as catalog_router

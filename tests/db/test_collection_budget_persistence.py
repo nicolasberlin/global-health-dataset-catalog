@@ -99,7 +99,8 @@ async def test_interruption_without_new_attempt_does_not_extend_deadline(
     monkeypatch.setenv("COLLECTION_MAX_DURATION_SECONDS", "3600")
     resumed = await (
         database.mark_collection_job_running(job["id"])
-        if legacy else database.claim_pending_collection_job()
+        if legacy
+        else database.claim_pending_collection_job()
     )
     assert resumed["collection_deadline_at"] == job["collection_deadline_at"]
     row = (await sql("SELECT * FROM collection_jobs WHERE id = %s", (job["id"],)))[0]
@@ -154,8 +155,10 @@ async def test_exhausted_attempt_cannot_gain_budget_by_scheduling_retry(database
     job = await database.claim_pending_collection_job()
     await sql("UPDATE collection_jobs SET collection_deadline_at = NOW() - INTERVAL '1 second'")
     scheduled, errors = await task_retries.schedule_llm_retry(
-        job["id"], datetime.fromisoformat(job["updated_at"]),
-        [Diagnostic("llm_timeout", "classification")], collection=True,
+        job["id"],
+        datetime.fromisoformat(job["updated_at"]),
+        [Diagnostic("llm_timeout", "classification")],
+        collection=True,
     )
     assert not scheduled
     assert {item.code for item in errors} == {"llm_timeout", "collection_budget_exhausted"}
@@ -172,8 +175,10 @@ async def test_retry_limit_does_not_clear_current_attempt_deadline(database, mon
     job = await database.claim_pending_collection_job()
     await sql("UPDATE collection_jobs SET retry_round = 1")
     scheduled, errors = await task_retries.schedule_llm_retry(
-        job["id"], datetime.fromisoformat(job["updated_at"]),
-        [Diagnostic("llm_timeout", "classification", attempt=2)], collection=True,
+        job["id"],
+        datetime.fromisoformat(job["updated_at"]),
+        [Diagnostic("llm_timeout", "classification", attempt=2)],
+        collection=True,
     )
     assert not scheduled and all(item.recovery != "automatic" for item in errors)
     row = (await sql("SELECT * FROM collection_jobs WHERE id = %s", (job["id"],)))[0]

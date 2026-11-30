@@ -50,6 +50,8 @@ jobs:
         run: uv sync --locked --extra dev --python '${{ matrix.python }}'
       - name: Lint
         run: .venv/bin/ruff check .
+      - name: Check Python formatting
+        run: .venv/bin/ruff format --check .
       - name: Unit and PostgreSQL integration tests
         run: |
           test -n "$TEST_DATABASE_URL"

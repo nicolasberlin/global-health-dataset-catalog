@@ -317,7 +317,8 @@ def _invalid_constant(value):
 def save_report(path, report):
     try:
         _private_write(
-            path, lambda target: target.write_text(
+            path,
+            lambda target: target.write_text(
                 json.dumps(report, ensure_ascii=False, indent=2, allow_nan=False) + "\n",
                 encoding="utf-8",
             ),
@@ -365,11 +366,14 @@ def parse_args(argv=None):
     search_choice = parser.add_mutually_exclusive_group(required=True)
     search_choice.add_argument("--query", help="Start a new search and retrieve its results")
     search_choice.add_argument(
-        "--latest", action="store_true",
+        "--latest",
+        action="store_true",
         help="Retrieve the most recent search; does not restart failed work",
     )
     parser.add_argument(
-        "--timeout", type=positive_number, default=TRACKING_TIMEOUT_SECONDS,
+        "--timeout",
+        type=positive_number,
+        default=TRACKING_TIMEOUT_SECONDS,
         help="Maximum result retrieval time in seconds (default: 900); does not cancel the search",
     )
     args = parser.parse_args(argv)
@@ -407,8 +411,7 @@ def parse_args(argv=None):
             parser.error("--query must contain between 1 and 300 characters.")
     if args.access_mode == "local" and parsed.hostname not in {"127.0.0.1", "localhost", "::1"}:
         parser.error(
-            "Local access requires a loopback API_BASE_URL. "
-            "Set API_CLIENT_MODE=public otherwise."
+            "Local access requires a loopback API_BASE_URL. Set API_CLIENT_MODE=public otherwise."
         )
     if args.access_mode == "public":
         try:
@@ -438,8 +441,12 @@ def parse_args(argv=None):
 
 
 def _validate_client_files():
-    paths = [DEFAULT_OUTPUT_FILE, DEFAULT_COOKIE_FILE, DEFAULT_PENDING_FILE,
-             DEFAULT_PENDING_FILE.with_suffix(".lock")]
+    paths = [
+        DEFAULT_OUTPUT_FILE,
+        DEFAULT_COOKIE_FILE,
+        DEFAULT_PENDING_FILE,
+        DEFAULT_PENDING_FILE.with_suffix(".lock"),
+    ]
     for i, path in enumerate(paths):
         if path.is_symlink() or (path.exists() and not path.is_file()):
             raise APIError("Client files must be regular files, not symbolic links.")
@@ -464,16 +471,23 @@ def _snapshot(value, *, search_id=None):
         raise APIError("The API returned an invalid search snapshot.")
     actual_id = _uuid(value.get("search_id"))
     status, polling, outcome = (
-        value.get("execution_status"), value.get("polling_required"), value.get("outcome"),
+        value.get("execution_status"),
+        value.get("polling_required"),
+        value.get("outcome"),
     )
     if (search_id is not None and actual_id != search_id) or status not in STATUSES:
         raise APIError("The response does not match the requested search.")
-    if (type(polling) is not bool or polling != (status in ACTIVE_STATUSES)
-            or (polling and outcome is not None) or (not polling and outcome not in OUTCOMES)):
+    if (
+        type(polling) is not bool
+        or polling != (status in ACTIVE_STATUSES)
+        or (polling and outcome is not None)
+        or (not polling and outcome not in OUTCOMES)
+    ):
         raise APIError("The API returned an inconsistent tracking state.")
     ids = value.get("dataset_ids")
-    if (not isinstance(ids, list)
-            or any(type(item) is not int or not 1 <= item <= 2147483647 for item in ids)):
+    if not isinstance(ids, list) or any(
+        type(item) is not int or not 1 <= item <= 2147483647 for item in ids
+    ):
         raise APIError("The API returned invalid dataset IDs.")
     return actual_id
 
@@ -486,14 +500,17 @@ def _command(value, client, *, search_id=None):
     expected = f"/collector/searches/{actual_id}/progress"
     prefix = urlsplit(client.base_url).path.rstrip("/")
     progress_path = value.get("progress_url")
-    if ((search_id is not None and actual_id != search_id)
-            or value.get("execution_status") not in STATUSES
-            or type(value.get("attempt")) is not int or value["attempt"] < 1
-            or progress_path not in (expected, prefix + expected)):
+    if (
+        (search_id is not None and actual_id != search_id)
+        or value.get("execution_status") not in STATUSES
+        or type(value.get("attempt")) is not int
+        or value["attempt"] < 1
+        or progress_path not in (expected, prefix + expected)
+    ):
         raise APIError("The API returned an inconsistent command response.")
     # Client.request() adds the API prefix; remove it only from the prefixed form.
     if prefix and progress_path == prefix + expected:
-        progress_path = progress_path[len(prefix):]
+        progress_path = progress_path[len(prefix) :]
     return actual_id, progress_path
 
 
@@ -501,8 +518,11 @@ def _datasets(value, requested):
     if not isinstance(value, dict) or not isinstance(value.get("items"), list):
         raise APIError("The API returned an invalid dataset response.")
     received = [item.get("id") if isinstance(item, dict) else None for item in value["items"]]
-    if (any(type(item) is not int for item in received)
-            or len(set(received)) != len(received) or set(received) != set(requested)):
+    if (
+        any(type(item) is not int for item in received)
+        or len(set(received)) != len(received)
+        or set(received) != set(requested)
+    ):
         raise APIError("The returned datasets do not match the requested IDs.")
     return value["items"]
 
@@ -555,8 +575,10 @@ def _recovery_context(client, args):
         cookies = ";".join(sorted(request.get_header("Cookie", "").split(";")))
         session = hashlib.sha256(cookies.encode()).hexdigest()
     return {
-        "base_url": client.base_url, "access_mode": args.access_mode,
-        "origin": args.origin if args.access_mode == "public" else "", "session": session,
+        "base_url": client.base_url,
+        "access_mode": args.access_mode,
+        "origin": args.origin if args.access_mode == "public" else "",
+        "session": session,
     }
 
 
@@ -574,7 +596,8 @@ def _read_pending_search():
             raise ValueError
         pending = json.loads(raw, parse_constant=_invalid_constant)
         if (
-            not isinstance(pending, dict) or set(pending) != {"context", "query", "key"}
+            not isinstance(pending, dict)
+            or set(pending) != {"context", "query", "key"}
             or not isinstance(pending["context"], dict)
             or not isinstance(pending["query"], str)
         ):
@@ -612,8 +635,7 @@ def _interruption_hint(report, *, managed=False):
     if report.get("search_id"):
         if managed:
             return (
-                "The local API stops when this command exits. "
-                "Use --latest to read saved progress."
+                "The local API stops when this command exits. Use --latest to read saved progress."
             )
         return (
             "The search is not cancelled. Resume retrieval with --latest "
@@ -639,7 +661,8 @@ def startup_checks(client, *, processing, access_mode="local", process=None):
             return checks
         except APIError as exc:
             retryable = exc.status == 503 or isinstance(
-                exc.__cause__, (URLError, OSError, http.client.HTTPException),
+                exc.__cause__,
+                (URLError, OSError, http.client.HTTPException),
             )
             remaining = deadline - time.monotonic()
             if remaining <= 0 and STARTUP_WAIT_SECONDS > 0:
@@ -653,7 +676,8 @@ def startup_checks(client, *, processing, access_mode="local", process=None):
                     "The API is not reachable or ready after "
                     f"{STARTUP_WAIT_SECONDS} seconds. "
                     f"No search command was submitted by this run. {hint}",
-                    status=exc.status, retry_after=exc.retry_after,
+                    status=exc.status,
+                    retry_after=exc.retry_after,
                 ) from exc
             if not retryable or remaining <= 0:
                 raise
@@ -704,9 +728,14 @@ def run(args, resources: ExitStack):
                 raise APIError(
                     "Could not start the local API. Check Docker and the local API settings."
                 ) from None
-        report.update(startup_checks(
-            client, processing=bool(args.query), access_mode=args.access_mode, process=process,
-        ))
+        report.update(
+            startup_checks(
+                client,
+                processing=bool(args.query),
+                access_mode=args.access_mode,
+                process=process,
+            )
+        )
         if args.access_mode == "public":
             client.request("POST", "/session")
         _check_pending_search(pending, client, args)
@@ -716,23 +745,33 @@ def run(args, resources: ExitStack):
             except APIError as exc:
                 if exc.status == 404:
                     raise APIError(
-                        "No previous search was found for this session.", status=404,
+                        "No previous search was found for this session.",
+                        status=404,
                     ) from None
                 raise
             search_id = _snapshot(latest)
             progress_path = f"/collector/searches/{search_id}/progress"
         else:
             key = pending["key"] if pending else str(uuid4())
-            _save_pending_search({
-                "context": _recovery_context(client, args), "query": args.query, "key": key,
-            })
+            _save_pending_search(
+                {
+                    "context": _recovery_context(client, args),
+                    "query": args.query,
+                    "key": key,
+                }
+            )
             report.update(
-                idempotency_key=key, query=args.query,
-                command_action="create", command_state="uncertain",
+                idempotency_key=key,
+                query=args.query,
+                command_action="create",
+                command_state="uncertain",
             )
             persist()
             command = client.request(
-                "POST", "/collector/searches", payload={"query": args.query}, key=key,
+                "POST",
+                "/collector/searches",
+                payload={"query": args.query},
+                key=key,
             )
             search_id, progress_path = _command(command, client)
             report.update(command=command, command_state="acknowledged", search_id=search_id)
@@ -777,7 +816,9 @@ def run(args, resources: ExitStack):
             requested = ids[offset : offset + 100]
             query = urlencode([("ids", value) for value in requested])
             page = client.request(
-                "GET", "/collector/collected-datasets/by-id?" + query, deadline=deadline,
+                "GET",
+                "/collector/collected-datasets/by-id?" + query,
+                deadline=deadline,
             )
             report["datasets"].extend(_datasets(page, requested))
         persist()
@@ -786,16 +827,20 @@ def run(args, resources: ExitStack):
         return 2 if failed else 0
     except KeyboardInterrupt:
         report["error"] = "Client interrupted. " + _interruption_hint(
-            report, managed=process is not None,
+            report,
+            managed=process is not None,
         )
         exit_code = 130
     except (APIError, OSError, ValueError, KeyError, TypeError, RecursionError) as exc:
         if isinstance(exc, APIError):
             report["error"] = str(exc)
             report.update(http_status=exc.status, retry_after=exc.retry_after)
-            if (exc.status is not None and 400 <= exc.status < 500
-                    and exc.status not in {408, 499}
-                    and report.get("command_state") == "uncertain"):
+            if (
+                exc.status is not None
+                and 400 <= exc.status < 500
+                and exc.status not in {408, 499}
+                and report.get("command_state") == "uncertain"
+            ):
                 report["command_state"] = "rejected"
                 try:
                     DEFAULT_PENDING_FILE.unlink(missing_ok=True)
@@ -827,7 +872,8 @@ def main(argv=None):
         return 130
     except (APIError, SetupError, OSError) as exc:
         print(
-            f"Error: {exc}" if isinstance(exc, (APIError, SetupError))
+            f"Error: {exc}"
+            if isinstance(exc, (APIError, SetupError))
             else "Could not access client files.",
             file=sys.stderr,
         )

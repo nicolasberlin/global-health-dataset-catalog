@@ -104,15 +104,17 @@ def managed_config(tmp_path):
         port = probe.getsockname()[1]
     config = tmp_path / ".env.api"
     config.write_text(
-        f"POSTGRES_PASSWORD=test-password\nAPI_PORT={port}\n"
-        "RCP_DEEPSEEK_API_KEY=old-file-key\n",
+        f"POSTGRES_PASSWORD=test-password\nAPI_PORT={port}\nRCP_DEEPSEEK_API_KEY=old-file-key\n",
     )
     return config, port
 
 
 @pytest.mark.parametrize("processing", [True, False])
 def test_managed_api_keeps_model_keys_out_of_docker_and_files(
-    managed_config, monkeypatch, capsys, processing,
+    managed_config,
+    monkeypatch,
+    capsys,
+    processing,
 ):
     config, port = managed_config
     original = config.read_bytes()
@@ -128,7 +130,9 @@ def test_managed_api_keeps_model_keys_out_of_docker_and_files(
     monkeypatch.setattr(start_api.subprocess, "Popen", launch)
 
     with start_api.managed_local_api(
-        config.parent, f"http://127.0.0.1:{port}", processing=processing,
+        config.parent,
+        f"http://127.0.0.1:{port}",
+        processing=processing,
     ) as running:
         assert running is process
 
@@ -150,7 +154,9 @@ def test_managed_api_keeps_model_keys_out_of_docker_and_files(
 
 @pytest.mark.parametrize("input_mode", ["echo", "eof", "invalid"])
 def test_unusable_model_key_stops_before_starting_services(
-    managed_config, monkeypatch, input_mode,
+    managed_config,
+    monkeypatch,
+    input_mode,
 ):
     config, port = managed_config
 
@@ -164,7 +170,9 @@ def test_unusable_model_key_stops_before_starting_services(
 
     monkeypatch.setattr(start_api, "getpass", unavailable)
     monkeypatch.setattr(
-        start_api, "_start_database", lambda *args: pytest.fail("must not start Docker"),
+        start_api,
+        "_start_database",
+        lambda *args: pytest.fail("must not start Docker"),
     )
     with (
         pytest.raises(SetupError) as error,
@@ -176,7 +184,9 @@ def test_unusable_model_key_stops_before_starting_services(
 
 def test_managed_api_reuses_an_existing_listener(tmp_path, monkeypatch):
     monkeypatch.setattr(
-        start_api, "getpass", lambda *args: pytest.fail("must not ask for keys"),
+        start_api,
+        "getpass",
+        lambda *args: pytest.fail("must not ask for keys"),
     )
     with socket.socket() as occupied:
         occupied.bind(("127.0.0.1", 0))
@@ -184,7 +194,9 @@ def test_managed_api_reuses_an_existing_listener(tmp_path, monkeypatch):
         port = occupied.getsockname()[1]
         (tmp_path / ".env.api").write_text(f"API_PORT={port}\n")
         with start_api.managed_local_api(
-            tmp_path, f"http://127.0.0.1:{port}", processing=True,
+            tmp_path,
+            f"http://127.0.0.1:{port}",
+            processing=True,
         ) as process:
             assert process is None
 

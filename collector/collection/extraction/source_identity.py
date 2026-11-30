@@ -40,4 +40,3 @@ def _kaggle_uploader(path: str) -> str:
     if len(parts) >= 2 and parts[0] == "datasets":
         return parts[1]
     return ""
-

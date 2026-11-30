@@ -69,9 +69,7 @@ def _dataset_discovery_observation_to_dict(
         "dataset_id": int(row["dataset_id"]),
         "dataset_url": str(row["dataset_url"]),
         "collection_job_id": (
-            int(row["collection_job_id"])
-            if row["collection_job_id"] is not None
-            else None
+            int(row["collection_job_id"]) if row["collection_job_id"] is not None else None
         ),
         "source_url": str(row["source_url"]),
         "discovery_method": str(row["discovery_method"]),

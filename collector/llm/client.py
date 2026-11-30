@@ -97,9 +97,15 @@ class HTTPJSONLLMClient:
         self._api_key = api_key
         self._model = model
         self._timeout_seconds = timeout_seconds
-        self._request = request if request is not None else build_opener(
-            DeadlineHTTPHandler(), DeadlineHTTPSHandler(), _RejectLLMRedirects(),
-        ).open
+        self._request = (
+            request
+            if request is not None
+            else build_opener(
+                DeadlineHTTPHandler(),
+                DeadlineHTTPSHandler(),
+                _RejectLLMRedirects(),
+            ).open
+        )
 
     def classify_payload(self, payload: dict[str, object]) -> dict[str, object]:
         return self.classify_request(self.prepare_request(payload))
@@ -148,9 +154,13 @@ class HTTPJSONLLMClient:
 
         measurement["outcome"] = "failed"
         try:
-            with request_budget(seconds=self._timeout_seconds), self._request(
-                request, timeout=remaining_timeout(self._timeout_seconds),
-            ) as response:
+            with (
+                request_budget(seconds=self._timeout_seconds),
+                self._request(
+                    request,
+                    timeout=remaining_timeout(self._timeout_seconds),
+                ) as response,
+            ):
                 payload_bytes = read_with_budget(response, MAX_LLM_RESPONSE_BYTES + 1)
                 measurement["outcome"] = "invalid_response"
                 if len(payload_bytes) > MAX_LLM_RESPONSE_BYTES:
@@ -165,11 +175,16 @@ class HTTPJSONLLMClient:
                 check_collection_budget()
                 measurement["outcome"] = "http_error"
                 code = {
-                    400: "llm_configuration_error", 401: "llm_configuration_error",
-                    403: "llm_configuration_error", 404: "llm_configuration_error",
-                    422: "llm_configuration_error", 429: "llm_rate_limited",
-                    500: "llm_unavailable", 502: "llm_unavailable",
-                    503: "llm_unavailable", 504: "llm_unavailable",
+                    400: "llm_configuration_error",
+                    401: "llm_configuration_error",
+                    403: "llm_configuration_error",
+                    404: "llm_configuration_error",
+                    422: "llm_configuration_error",
+                    429: "llm_rate_limited",
+                    500: "llm_unavailable",
+                    502: "llm_unavailable",
+                    503: "llm_unavailable",
+                    504: "llm_unavailable",
                 }.get(exception.code, "processing_failed")
                 if 300 <= exception.code < 400:
                     code = "llm_configuration_error"
@@ -186,11 +201,7 @@ class HTTPJSONLLMClient:
                 ) from exception
         except (TimeoutError, URLError, OSError) as exception:
             check_collection_budget()
-            measurement["outcome"] = (
-                "timeout"
-                if is_timeout_error(exception)
-                else "network_error"
-            )
+            measurement["outcome"] = "timeout" if is_timeout_error(exception) else "network_error"
             raise ClassificationError(
                 f"{self._provider.name} classification request failed.",
                 code="llm_timeout" if measurement["outcome"] == "timeout" else "llm_network_error",

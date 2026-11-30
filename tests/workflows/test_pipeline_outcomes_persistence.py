@@ -92,7 +92,9 @@ async def test_worker_preserves_failed_voter_cause_and_attempt(database, transpo
 
 
 async def test_vote_storage_failure_is_not_a_model_vote_failure(
-    database, transport, monkeypatch,
+    database,
+    transport,
+    monkeypatch,
 ):
     from app.workers import stores as vote_store
 
@@ -123,7 +125,9 @@ async def test_vote_storage_failure_is_not_a_model_vote_failure(
 
 
 async def test_repaired_vote_storage_keeps_model_responses_without_new_invocations(
-    database, transport, monkeypatch,
+    database,
+    transport,
+    monkeypatch,
 ):
     from app.workers import stores as vote_store
 
@@ -146,8 +150,9 @@ async def test_repaired_vote_storage_keeps_model_responses_without_new_invocatio
 
     transport(request)
     monkeypatch.setattr(vote_store, "finish_vote", repaired_save)
-    monkeypatch.setattr(vote_store, "persist_with_retry",
-                        partial(vote_store.persist_with_retry, initial_delay=0))
+    monkeypatch.setattr(
+        vote_store, "persist_with_retry", partial(vote_store.persist_with_retry, initial_delay=0)
+    )
     with ThreadPoolExecutor(1) as executor:
         await asyncio.wait_for(
             classification_worker.ClassificationWorker().execute(claimed, executor), 3
@@ -158,5 +163,7 @@ async def test_repaired_vote_storage_keeps_model_responses_without_new_invocatio
     assert list(saves.values()) == [2, 2, 2]
     saved = await query("SELECT status, attempts, response FROM classification_votes")
     assert len(saved) == 3
-    assert all(vote["status"] == "succeeded" and vote["attempts"] == 1 and vote["response"]
-               for vote in saved)
+    assert all(
+        vote["status"] == "succeeded" and vote["attempts"] == 1 and vote["response"]
+        for vote in saved
+    )

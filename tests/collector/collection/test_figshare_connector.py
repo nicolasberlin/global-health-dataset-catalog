@@ -27,30 +27,36 @@ def record():
     return json.loads(path.read_text())
 
 
-@pytest.mark.parametrize("path,suffix", [
-    ("/articles/dataset/BCG_data/20522745/1", "/20522745/versions/1"),
-    ("/articles/dataset/BCG_data/20522745", "/20522745"),
-    ("/articles/20522745/1/", "/20522745/versions/1"),
-    ("/articles/20522745", "/20522745"),
-])
+@pytest.mark.parametrize(
+    "path,suffix",
+    [
+        ("/articles/dataset/BCG_data/20522745/1", "/20522745/versions/1"),
+        ("/articles/dataset/BCG_data/20522745", "/20522745"),
+        ("/articles/20522745/1/", "/20522745/versions/1"),
+        ("/articles/20522745", "/20522745"),
+    ],
+)
 def test_registry_resolves_exact_article_and_requested_version(path, suffix):
     selected = default_registry(DEFAULT_CONFIG).select("https://figshare.com" + path)
     assert selected.connector.name == "figshare"
     assert selected.api_url == "https://api.figshare.com/v2/articles" + suffix
 
 
-@pytest.mark.parametrize("url", [
-    "http://figshare.com/articles/20522745",
-    "https://figshare.com.evil.test/articles/20522745",
-    "https://unknown.figshare.com/articles/20522745",
-    "https://user:secret@figshare.com/articles/20522745",
-    "https://figshare.com:8443/articles/20522745",
-    "https://figshare.com/articles/0",
-    "https://figshare.com/articles/20522745/0",
-    "https://figshare.com/articles/20522745/1?version=2",
-    "https://figshare.com/collections/title/20522745",
-    "https://ndownloader.figshare.com/files/36733443",
-])
+@pytest.mark.parametrize(
+    "url",
+    [
+        "http://figshare.com/articles/20522745",
+        "https://figshare.com.evil.test/articles/20522745",
+        "https://unknown.figshare.com/articles/20522745",
+        "https://user:secret@figshare.com/articles/20522745",
+        "https://figshare.com:8443/articles/20522745",
+        "https://figshare.com/articles/0",
+        "https://figshare.com/articles/20522745/0",
+        "https://figshare.com/articles/20522745/1?version=2",
+        "https://figshare.com/collections/title/20522745",
+        "https://ndownloader.figshare.com/files/36733443",
+    ],
+)
 def test_unsupported_or_ambiguous_references_are_not_resolved(url):
     assert not FigshareConnector().supports(url)
 
@@ -78,7 +84,10 @@ def test_collection_uses_public_api_without_html_barrier(record):
         return ValidationResult(resource.url, resource.url, "ZIP", True, 206)
 
     result = collect_repository_candidate_with_report(
-        URL, fetch_json=fetch, classifier=Accept(), validate=validate,
+        URL,
+        fetch_json=fetch,
+        classifier=Accept(),
+        validate=validate,
         fetch_html=lambda _: pytest.fail("API success must avoid blocked HTML"),
     )
     dataset = result.datasets[0]
@@ -95,10 +104,19 @@ def test_collection_uses_public_api_without_html_barrier(record):
     assert not result.report.errors
 
 
-@pytest.mark.parametrize("change", [
-    "wrong_id", "wrong_version", "missing_version", "missing_title", "missing_files",
-    "invalid_file", "duplicate_file", "missing_download",
-])
+@pytest.mark.parametrize(
+    "change",
+    [
+        "wrong_id",
+        "wrong_version",
+        "missing_version",
+        "missing_title",
+        "missing_files",
+        "invalid_file",
+        "duplicate_file",
+        "missing_download",
+    ],
+)
 def test_malformed_metadata_cannot_be_treated_as_success(record, change):
     if change == "wrong_id":
         record["id"] = 456
@@ -136,8 +154,10 @@ def test_embargo_metadata_is_preserved_without_claiming_open_access(record):
 
 def test_fallback_does_not_widen_pinned_version(record):
     connector = FigshareConnector()
-    links = [DistributionCandidate(FILE, "ZIP", 1),
-             DistributionCandidate("https://ndownloader.figshare.com/files/999", "ZIP", 1)]
+    links = [
+        DistributionCandidate(FILE, "ZIP", 1),
+        DistributionCandidate("https://ndownloader.figshare.com/files/999", "ZIP", 1),
+    ]
     assert connector.scope_resources(URL, links) == []
     assert connector.scope_resources(URL, links, connector.normalize(URL, record)) == links[:1]
     assert connector.reference_identity(URL).version == "1"
@@ -146,7 +166,8 @@ def test_fallback_does_not_widen_pinned_version(record):
 def test_authoritative_empty_listing_stops_without_html(record):
     record["files"] = []
     result = collect_repository_candidate_with_report(
-        URL, fetch_json=lambda _: record,
+        URL,
+        fetch_json=lambda _: record,
         fetch_html=lambda _: pytest.fail("Empty authoritative listing must stop"),
     )
     assert not result.datasets and result.report.verification_complete
@@ -156,7 +177,8 @@ def test_wrong_version_cannot_collect_newer_html_file(record):
     record["version"] = 2
     html = f'<html><title>BCG data</title><a href="{FILE}">data.zip</a></html>'
     result = collect_repository_candidate_with_report(
-        URL, fetch_json=lambda _: record,
+        URL,
+        fetch_json=lambda _: record,
         fetch_html=lambda _: FetchedPage(URL, URL, html, 200, "text/html"),
         validate=lambda _: pytest.fail("Wrong version must not be collected"),
     )

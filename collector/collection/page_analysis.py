@@ -41,15 +41,24 @@ def analyze_html_page(
     counted as rejected pages. This function performs no persistence.
     """
 
-    page = (page_snapshot if page_snapshot is not None else extract_page(
-        url, html, expected_identity=(
-            record_identity or (discovered_page.record_identity if discovered_page else None)
-        ),
-    ))
+    page = (
+        page_snapshot
+        if page_snapshot is not None
+        else extract_page(
+            url,
+            html,
+            expected_identity=(
+                record_identity or (discovered_page.record_identity if discovered_page else None)
+            ),
+        )
+    )
     if record_url is not None:
         page = replace(page, dataset_url=record_url, canonical_url=record_url)
-    if (record_identity and record_identity.get("kind") == "file"
-            and not page.dataset_metadata_ambiguous):
+    if (
+        record_identity
+        and record_identity.get("kind") == "file"
+        and not page.dataset_metadata_ambiguous
+    ):
         # File pages can expose the parent's citation DOI in their HTML metadata.
         page = replace(page, doi=normalize_doi(record_identity.get("persistent_id")))
     evidence = metadata_evidence(page, kind="page", source_url=page.url)
@@ -65,13 +74,15 @@ def analyze_html_page(
                         "source_url": discovered_page.metadata_source_url or discovered_page.url,
                     }
                 )
-    candidates = (extract_distributions(page) if distribution_candidates is None
-                  else distribution_candidates)
+    candidates = (
+        extract_distributions(page) if distribution_candidates is None else distribution_candidates
+    )
     distributions = [item for item in candidates if _usable_distribution(item)]
     if not distributions:
         if page.dataset_metadata_ambiguous:
             raise ExtractionError(
-                "Dataset identity remains ambiguous.", code="dataset_identity_ambiguous",
+                "Dataset identity remains ambiguous.",
+                code="dataset_identity_ambiguous",
             )
         barrier = page_access_diagnostic(html)
         if barrier is not None:
@@ -96,11 +107,17 @@ def analyze_html_page(
         sharing_license=page.sharing_license,
         doi=page.doi,
         metadata_provenance=evidence,
-        record_identity=(record_identity if record_identity is not None
-                         else discovered_page.record_identity if discovered_page else {}),
+        record_identity=(
+            record_identity
+            if record_identity is not None
+            else discovered_page.record_identity
+            if discovered_page
+            else {}
+        ),
         dataset_signals=classification.dataset_signals,
         distributions=distributions,
     )
+
 
 def analyze_structured_page(
     discovered_page: ResolvedPage,
@@ -177,10 +194,12 @@ def analyze_structured_page(
         discovery_method=discovered_page.discovery_method,
     )
 
+
 def _classifier_or_default(
     classifier: PageClassifier | None,
 ) -> PageClassifier:
     return classifier if classifier is not None else build_default_page_classifier()
+
 
 def _usable_distribution(distribution: DistributionCandidate) -> bool:
     """Recognize plausible data links; network validation still decides availability."""
@@ -191,6 +210,7 @@ def _usable_distribution(distribution: DistributionCandidate) -> bool:
         and distribution.mime_type.lower().split(";", 1)[0].strip() != "application/pdf"
         and "html" not in distribution.mime_type.lower()
     )
+
 
 def _merge_record_metadata(page: PageSnapshot, discovered: ResolvedPage) -> PageSnapshot:
     """Fill missing page fields before classification, retaining the extracted links."""
@@ -217,13 +237,17 @@ def _merge_record_metadata(page: PageSnapshot, discovered: ResolvedPage) -> Page
 
 
 def eligible_resources(
-    resolved: StrategyResult, *, expected_identity: dict[str, str] | None = None,
+    resolved: StrategyResult,
+    *,
+    expected_identity: dict[str, str] | None = None,
 ) -> list[DistributionCandidate]:
     resources = list(resolved.page.distributions)
     if resolved.html:
         if resolved.snapshot is None:
             resolved.snapshot = extract_page(
-                resolved.page.url, resolved.html, expected_identity=expected_identity,
+                resolved.page.url,
+                resolved.html,
+                expected_identity=expected_identity,
             )
         resources = extract_distributions(resolved.snapshot)
     return [resource for resource in resources if _usable_distribution(resource)]
@@ -234,7 +258,8 @@ def classify_resolution(
     resources: list[DistributionCandidate],
     config: CollectorConfig,
     classifier: PageClassifier | None,
-    *, record_url: str | None = None,
+    *,
+    record_url: str | None = None,
     known_record: NormalizedRecord | None = None,
     record_identity: dict[str, str] | None = None,
 ) -> CollectedDataset | None:
@@ -242,12 +267,20 @@ def classify_resolution(
         from collector.collection.record_mapping import to_strategy_result
 
         return analyze_html_page(
-            resolved.page.url, resolved.html, config, classifier,
-            distribution_candidates=resources, record_url=record_url,
-            record_identity=record_identity, page_snapshot=resolved.snapshot,
+            resolved.page.url,
+            resolved.html,
+            config,
+            classifier,
+            distribution_candidates=resources,
+            record_url=record_url,
+            record_identity=record_identity,
+            page_snapshot=resolved.snapshot,
             discovered_page=to_strategy_result(known_record, resolved.page.discovery_method).page
-            if known_record else None,
+            if known_record
+            else None,
         )
     return analyze_structured_page(
-        replace(resolved.page, distributions=tuple(resources)), config, classifier,
+        replace(resolved.page, distributions=tuple(resources)),
+        config,
+        classifier,
     )

@@ -52,29 +52,42 @@ class Browser:
         return available(resource)
 
 
-@pytest.mark.parametrize("html,code", [
-    (DEEP_HTML, "extraction_limit_exceeded"),
-    ('<script type="application/ld+json">{"@type":"Dataset",}</script>',
-     "extraction_invalid_content"),
-])
+@pytest.mark.parametrize(
+    "html,code",
+    [
+        (DEEP_HTML, "extraction_limit_exceeded"),
+        (
+            '<script type="application/ld+json">{"@type":"Dataset",}</script>',
+            "extraction_invalid_content",
+        ),
+    ],
+)
 def test_bad_extraction_automatically_uses_browser_and_preserves_failure_history(html, code):
     browser = Browser()
     result = collect_repository_candidate_with_report(
-        URL, fetch_html=lambda url: fetched(url, html), classifier=Accept(), browser=browser,
+        URL,
+        fetch_html=lambda url: fetched(url, html),
+        classifier=Accept(),
+        browser=browser,
         validate=lambda _: pytest.fail("Browser-bound resource must use its own session"),
     )
     assert len(result.datasets) == 1 and not result.report.errors
     assert result.report.verification_complete
     assert browser.calls == ["render", "validate"]
-    assert [(attempt["method"], attempt["status"], attempt["code"])
-            for attempt in result.report.method_attempts] == [
-        ("html", "failed", code), ("browser", "succeeded", ""),
+    assert [
+        (attempt["method"], attempt["status"], attempt["code"])
+        for attempt in result.report.method_attempts
+    ] == [
+        ("html", "failed", code),
+        ("browser", "succeeded", ""),
     ]
 
 
 def test_no_available_fallback_is_incomplete_instead_of_semantic_rejection():
     result = collect_repository_candidate_with_report(
-        URL, fetch_html=lambda url: fetched(url, DEEP_HTML), classifier=Accept(),
+        URL,
+        fetch_html=lambda url: fetched(url, DEEP_HTML),
+        classifier=Accept(),
     )
     assert not result.datasets and not result.report.verification_complete
     assert result.report.rejected_count == 0
@@ -108,13 +121,20 @@ def test_nested_model_signal_is_rejected_without_recursively_copying_it():
 
 
 def test_embedded_dataset_type_with_full_fragment_iri_keeps_its_metadata_and_scope():
-    graph = {"@graph": [
-        {"@type": "WebPage", "license": "Site Terms"},
-        {"@type": "http://www.w3.org/ns/dcat#Dataset", "@id": URL, "license": "CC0",
-         "distribution": {"contentUrl": "/data.csv", "encodingFormat": "text/csv"}},
-    ]}
+    graph = {
+        "@graph": [
+            {"@type": "WebPage", "license": "Site Terms"},
+            {
+                "@type": "http://www.w3.org/ns/dcat#Dataset",
+                "@id": URL,
+                "license": "CC0",
+                "distribution": {"contentUrl": "/data.csv", "encodingFormat": "text/csv"},
+            },
+        ]
+    }
     page = extract_page(
-        URL, '<script type="application/ld+json">' + json.dumps(graph) + "</script>",
+        URL,
+        '<script type="application/ld+json">' + json.dumps(graph) + "</script>",
     )
     assert page.sharing_license == "CC0"
     assert [resource.url for resource in extract_distributions(page)] == [
@@ -134,20 +154,27 @@ def test_html_is_parsed_once_before_classification(monkeypatch):
 
     monkeypatch.setattr(page_analysis, "extract_page", extract)
     result = collect_repository_candidate_with_report(
-        URL, fetch_html=lambda url: fetched(url, HTML), classifier=Accept(), validate=available,
+        URL,
+        fetch_html=lambda url: fetched(url, HTML),
+        classifier=Accept(),
+        validate=available,
     )
     assert len(result.datasets) == 1
     assert parsed == [URL]
 
 
 def test_ambiguous_graph_is_incomplete_and_does_not_guess_a_dataset():
-    graph = {"@graph": [
-        {"@type": "Dataset", "@id": "https://example.org/a", "license": "CC0"},
-        {"@type": "Dataset", "@id": "https://example.org/b", "license": "CC-BY"},
-    ]}
+    graph = {
+        "@graph": [
+            {"@type": "Dataset", "@id": "https://example.org/a", "license": "CC0"},
+            {"@type": "Dataset", "@id": "https://example.org/b", "license": "CC-BY"},
+        ]
+    }
     html = HTML + '<script type="application/ld+json">' + json.dumps(graph) + "</script>"
     result = collect_repository_candidate_with_report(
-        URL, fetch_html=lambda url: fetched(url, html), classifier=Accept(),
+        URL,
+        fetch_html=lambda url: fetched(url, html),
+        classifier=Accept(),
         validate=lambda _: pytest.fail("Unscoped resources must not be associated"),
     )
     assert not result.datasets and result.report.rejected_count == 0
@@ -156,7 +183,8 @@ def test_ambiguous_graph_is_incomplete_and_does_not_guess_a_dataset():
 
 @pytest.mark.parametrize("browser_fallback", [False, True])
 def test_collection_keeps_proven_links_when_a_later_probe_exhausts_budget(
-    monkeypatch, browser_fallback,
+    monkeypatch,
+    browser_fallback,
 ):
     clock = [0.0]
     monkeypatch.setattr("collector.budget.monotonic", lambda: clock[0])
@@ -172,13 +200,17 @@ def test_collection_keeps_proven_links_when_a_later_probe_exhausts_budget(
     expanded = HTML + '<a href="/other.csv">Download CSV</a>'
     options = {
         "config": CollectorConfig(collection_max_duration_seconds=5, max_distributions_saved=3),
-        "classifier": Accept(), "validate": validate,
+        "classifier": Accept(),
+        "validate": validate,
     }
     if browser_fallback:
+
         class PartialBrowser(Browser):
             def render(self, url, *, metadata_url=None):
                 return StrategyResult(
-                    ResolvedPage(url, "browser"), html=expanded, http_status=200,
+                    ResolvedPage(url, "browser"),
+                    html=expanded,
+                    http_status=200,
                 )
 
             def validate(self, resource):
@@ -192,7 +224,9 @@ def test_collection_keeps_proven_links_when_a_later_probe_exhausts_budget(
         )
     else:
         result = collect_repository_candidate_with_report(
-            URL, fetch_html=lambda url: fetched(url, expanded), **options,
+            URL,
+            fetch_html=lambda url: fetched(url, expanded),
+            **options,
         )
     assert len(calls) == 2 and len(result.datasets) == 1
     dataset = result.datasets[0]

@@ -49,7 +49,8 @@ async def schedule_llm_retry(item_id, version, diagnostics, *, collection=False)
             # Only a new retry round earns a budget when it is next claimed.
             extra = (
                 ", outcome = NULL, finished_at = NULL, collection_deadline_at = NULL"
-                if collection else ""
+                if collection
+                else ""
             )
             await connection.execute(
                 f"""

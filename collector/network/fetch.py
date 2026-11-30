@@ -46,9 +46,16 @@ class PageFetchError(PipelineFailure):
     """Raised when an HTML page could not be retrieved for classification."""
 
     def __init__(self, message: str, *, code="repository_unavailable"):
-        super().__init__(message, diagnostics=[Diagnostic(
-            code, "collection", recovery="none" if code == "access_restricted" else "manual",
-        )])
+        super().__init__(
+            message,
+            diagnostics=[
+                Diagnostic(
+                    code,
+                    "collection",
+                    recovery="none" if code == "access_restricted" else "manual",
+                )
+            ],
+        )
 
 
 @dataclass(frozen=True)
@@ -90,13 +97,15 @@ def fetch_public_html(
             body = read_with_budget(response, max_bytes + 1)
             if len(body) > max_bytes:
                 raise PageFetchError(
-                    "HTML response is too large for collection.", code="extraction_limit_exceeded",
+                    "HTML response is too large for collection.",
+                    code="extraction_limit_exceeded",
                 )
             try:
                 html = _decode_html(body, content_type)
             except ValueError as exception:
                 raise PageFetchError(
-                    "HTML response could not be decoded.", code="extraction_invalid_content",
+                    "HTML response could not be decoded.",
+                    code="extraction_invalid_content",
                 ) from exception
             return FetchedPage(
                 url=url,
@@ -150,7 +159,11 @@ def _connect_public_with_budget(host: str, port: int, timeout: float) -> socket.
 
     check_request_budget()
     addresses = resolve_addresses(
-        host, port, type=socket.SOCK_STREAM, proto=socket.IPPROTO_TCP, timeout=timeout,
+        host,
+        port,
+        type=socket.SOCK_STREAM,
+        proto=socket.IPPROTO_TCP,
+        timeout=timeout,
     )
     check_request_budget()
     if not addresses:
@@ -235,7 +248,6 @@ class _PublicHTTPRedirectHandler(HTTPRedirectHandler):
             # Connections are not reused, so closing it needs no body download.
             if fp is not None:
                 fp.close()
-
 
 
 def open_public_http_url(request: Request, *, timeout: float):

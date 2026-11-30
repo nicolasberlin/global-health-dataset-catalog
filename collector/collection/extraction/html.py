@@ -67,8 +67,9 @@ class _PageHTMLParser(_BoundedHTMLParser):
             if scheme not in BLOCKED_LINK_SCHEMES:
                 resolved_url = canonicalize_url(href, self.url)
                 path_size = sum(len(part) + 1 for part in self.stack)
-                enforce_limit(path_size, self.limits.max_dom_path_chars,
-                              "HTML link path size limit exceeded.")
+                enforce_limit(
+                    path_size, self.limits.max_dom_path_chars, "HTML link path size limit exceeded."
+                )
                 self._active_link = {
                     "url": resolved_url,
                     "anchor_parts": [],
@@ -77,8 +78,11 @@ class _PageHTMLParser(_BoundedHTMLParser):
 
         if tag == "script" and "ld+json" in attributes.get("type", "").lower():
             self._json_ld_scripts += 1
-            enforce_limit(self._json_ld_scripts, self.limits.max_json_ld_scripts,
-                          "JSON-LD script limit exceeded.")
+            enforce_limit(
+                self._json_ld_scripts,
+                self.limits.max_json_ld_scripts,
+                "JSON-LD script limit exceeded.",
+            )
             self._active_json_ld_parts = []
 
     def handle_endtag(self, tag: str) -> None:
@@ -109,8 +113,9 @@ class _PageHTMLParser(_BoundedHTMLParser):
         self._node()
         if self._active_json_ld_parts is not None:
             self._json_ld_chars += len(data)
-            enforce_limit(self._json_ld_chars, self.limits.max_json_ld_chars,
-                          "JSON-LD size limit exceeded.")
+            enforce_limit(
+                self._json_ld_chars, self.limits.max_json_ld_chars, "JSON-LD size limit exceeded."
+            )
             self._active_json_ld_parts.append(data)
             return
 

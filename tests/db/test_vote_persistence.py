@@ -73,9 +73,9 @@ async def test_retry_only_failed_model_preserves_negative_votes(
     with pytest.raises(ClassificationError, match="At least 3 classifier votes"):
         await asyncio.to_thread(classify, kind, scope, loop)
     saved = await rows("SELECT * FROM classification_votes ORDER BY voter_id")
-    failed_history = (await rows(
-        "SELECT * FROM classification_vote_attempts WHERE status = 'error'"
-    ))[0]
+    failed_history = (
+        await rows("SELECT * FROM classification_vote_attempts WHERE status = 'error'")
+    )[0]
     assert failed_history["voter_id"] == "epfl_rcp_apertus_meditron"
     assert failed_history["model"] == MODELS[2]
     assert failed_history["attempt"] == 1
@@ -146,16 +146,21 @@ async def test_fast_votes_are_saved_before_slowest_model_finishes(database, tran
 
 @pytest.mark.parametrize("kind", ["repository", "page"])
 async def test_parent_recovery_prevents_late_vote_claim_and_finish_before_vote_cleanup(
-    database, kind,
+    database,
+    kind,
 ):
     await database.init_database()
     scope = await scope_for(database, kind)
     table = "repository_candidates" if kind == "repository" else "collection_jobs"
     scope_id = scope.get("candidate_id", scope.get("job_id"))
     async with _require_database_pool().connection() as connection:
-        current = (await _fetchall(
-            connection, f"SELECT updated_at FROM {table} WHERE id = %s", (scope_id,),
-        ))[0]
+        current = (
+            await _fetchall(
+                connection,
+                f"SELECT updated_at FROM {table} WHERE id = %s",
+                (scope_id,),
+            )
+        )[0]
     scope["expected_updated_at"] = current["updated_at"]
     snapshot = {"configuration": [{"voter_id": "a"}, {"voter_id": "b"}], "payload": {}}
     run = await voting_runs.prepare_vote_run(snapshot, **scope)
@@ -168,7 +173,11 @@ async def test_parent_recovery_prevents_late_vote_claim_and_finish_before_vote_c
         await votes.claim_vote(run, "b", **scope)
     with pytest.raises(PersistenceFailure, match="no longer running"):
         await votes.finish_vote(
-            run, "a", old["attempt_token"], response={"accepted": True}, **scope,
+            run,
+            "a",
+            old["attempt_token"],
+            response={"accepted": True},
+            **scope,
         )
     await votes.mark_interrupted_votes_error()
     saved = await rows("SELECT status, response FROM classification_votes ORDER BY voter_id")

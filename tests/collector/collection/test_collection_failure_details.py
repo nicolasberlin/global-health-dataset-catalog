@@ -35,14 +35,18 @@ class Accept:
 def test_retry_after_prevents_fallback_requests_to_same_repository():
     def limited(_):
         error = CollectionTransportError("repository_http_error", "fetch", http_status=429)
-        error.diagnostics = [Diagnostic(
-            "repository_http_error", "collection",
-            retry_at=(datetime.now(timezone.utc) + timedelta(minutes=2)).isoformat(),
-        )]
+        error.diagnostics = [
+            Diagnostic(
+                "repository_http_error",
+                "collection",
+                retry_at=(datetime.now(timezone.utc) + timedelta(minutes=2)).isoformat(),
+            )
+        ]
         raise error
 
     result = collect_repository_candidate_with_report(
-        "https://zenodo.org/records/123", fetch_json=limited,
+        "https://zenodo.org/records/123",
+        fetch_json=limited,
         fetch_html=lambda _: pytest.fail("Fallback must respect provider deadline"),
         classifier=Accept(),
     )
@@ -58,7 +62,9 @@ def test_html_socket_timeout_is_classified_as_timeout():
         raise PageFetchError("transport failed") from socket.timeout()
 
     result = collect_repository_candidate_with_report(
-        "https://example.org/dataset", fetch_html=slow, classifier=Accept(),
+        "https://example.org/dataset",
+        fetch_html=slow,
+        classifier=Accept(),
     )
     assert result.report.method_attempts[0]["code"] == "repository_timeout"
 
@@ -74,20 +80,29 @@ def test_default_metadata_transport_uses_configured_policy(monkeypatch):
 
     monkeypatch.setattr(record_workflow, "fetch_record_json", fetch)
     monkeypatch.setattr(
-        record_workflow, "fetch_public_html",
+        record_workflow,
+        "fetch_public_html",
         lambda url, **kwargs: FetchedPage(url, url, "<html>No files</html>", 200, "text/html"),
     )
     config = replace(
-        DEFAULT_CONFIG, record_request_timeout_seconds=25,
-        record_max_attempts=2, record_retry_max_wait_seconds=15,
+        DEFAULT_CONFIG,
+        record_request_timeout_seconds=25,
+        record_max_attempts=2,
+        record_retry_max_wait_seconds=15,
     )
     collect_repository_candidate_with_report(
-        "https://zenodo.org/records/123", config=config, classifier=Accept(),
+        "https://zenodo.org/records/123",
+        config=config,
+        classifier=Accept(),
     )
-    assert calls == [{
-        "timeout": 25, "max_attempts": 2, "max_retry_wait": 15,
-        "user_agent": config.user_agent,
-    }]
+    assert calls == [
+        {
+            "timeout": 25,
+            "max_attempts": 2,
+            "max_retry_wait": 15,
+            "user_agent": config.user_agent,
+        }
+    ]
 
 
 @pytest.mark.parametrize("value,expected", [(2, 2), (True, None), (61, None), ("2", None)])
@@ -132,21 +147,36 @@ def test_real_metadata_shape_fails_normalization_not_transport():
     ],
 )
 def test_api_observations_preserve_phase_and_http_evidence(
-    outcome, expected_phase, expected_code, expected_status, expected_attempts,
+    outcome,
+    expected_phase,
+    expected_code,
+    expected_status,
+    expected_attempts,
 ):
     observations = []
 
     def fetch(api):
         if outcome == "transport":
             raise ValueError("Injected transport failure") from HTTPError(
-                api, 503, "Unavailable", {}, None,
+                api,
+                503,
+                "Unavailable",
+                {},
+                None,
             )
         payload = {"label": "incomplete metadata"}
         if outcome == "success":
-            payload = {"status": "OK", "data": {"dataFile": {
-                "id": 178154, "filename": "survey.tab", "persistentId": PID,
-                "contentType": "text/tab-separated-values",
-            }}}
+            payload = {
+                "status": "OK",
+                "data": {
+                    "dataFile": {
+                        "id": 178154,
+                        "filename": "survey.tab",
+                        "persistentId": PID,
+                        "contentType": "text/tab-separated-values",
+                    }
+                },
+            }
         return JsonResponse(api, api, 200, "application/json", payload, request_attempts=3)
 
     result = collect_repository_candidate_with_report(
@@ -155,14 +185,19 @@ def test_api_observations_preserve_phase_and_http_evidence(
         fetch_html=lambda url: FetchedPage(url, url, "<html>No links</html>", 200, "text/html"),
         classifier=Accept(),
         validate=lambda resource: ValidationResult(
-            resource.url, resource.url, resource.format, True, 206,
+            resource.url,
+            resource.url,
+            resource.format,
+            True,
+            206,
         ),
         observe=lambda index, value: observations.append((index, value)),
     )
 
     expected_events = (
-        [(0, "running"), (0, "succeeded")] if outcome == "success" else
-        [(0, "running"), (0, "failed"), (1, "running"), (1, "empty")]
+        [(0, "running"), (0, "succeeded")]
+        if outcome == "success"
+        else [(0, "running"), (0, "failed"), (1, "running"), (1, "empty")]
     )
     assert [(index, value["status"]) for index, value in observations] == expected_events
     assert observations[0][1]["requested_url"] == public_url(URL)

@@ -24,11 +24,7 @@ def normalize_dataset_search_query(query: str) -> str:
     meaningful_terms = []
     for term in query.strip().split():
         normalized_term = term.strip(string.punctuation).casefold()
-        singular_term = (
-            normalized_term[:-1]
-            if normalized_term.endswith("s")
-            else normalized_term
-        )
+        singular_term = normalized_term[:-1] if normalized_term.endswith("s") else normalized_term
         if (
             normalized_term in CATALOG_GENERIC_SEARCH_TERMS
             or singular_term in CATALOG_GENERIC_SEARCH_TERMS

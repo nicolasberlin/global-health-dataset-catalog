@@ -44,13 +44,13 @@ async def create_search_session(query: str, owner_id: str) -> dict[str, object]:
 
 
 async def latest_search_id(owner_id, *, with_candidates=False):
-
     """Return the owner's latest search ID, optionally requiring saved candidates."""
     async with _require_database_pool().connection() as connection:
         candidate_filter = (
             "AND EXISTS (SELECT 1 FROM repository_candidates AS candidate "
             "WHERE candidate.search_session_id = search_sessions.id)"
-            if with_candidates else ""
+            if with_candidates
+            else ""
         )
         row = await _fetchone(
             connection,

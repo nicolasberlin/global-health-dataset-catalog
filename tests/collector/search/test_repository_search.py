@@ -71,10 +71,14 @@ def test_datacite_provider_builds_query_url_and_normalizes_results():
             ]
         }
 
-    results = DataCiteRepositorySearchProvider(
-        fetch_json=fake_fetch_json,
-        page_size=3,
-    ).search("malaria mortality").results
+    results = (
+        DataCiteRepositorySearchProvider(
+            fetch_json=fake_fetch_json,
+            page_size=3,
+        )
+        .search("malaria mortality")
+        .results
+    )
 
     assert len(requested_urls) == 1
     request = urlsplit(requested_urls[0])
@@ -126,9 +130,7 @@ def test_datacite_provider_uses_na_for_missing_search_result_metadata():
             ]
         }
 
-    response = DataCiteRepositorySearchProvider(fetch_json=fake_fetch_json).search(
-        "minimal"
-    )
+    response = DataCiteRepositorySearchProvider(fetch_json=fake_fetch_json).search("minimal")
     results = response.results
     assert response.warnings == []
 
@@ -163,9 +165,7 @@ def test_datacite_provider_uses_doi_resolver_when_landing_url_is_missing():
             ]
         }
 
-    response = DataCiteRepositorySearchProvider(fetch_json=fake_fetch_json).search(
-        "missing url"
-    )
+    response = DataCiteRepositorySearchProvider(fetch_json=fake_fetch_json).search("missing url")
     results = response.results
     assert response.warnings == []
 
@@ -196,9 +196,7 @@ def test_datacite_provider_uses_doi_resolver_when_landing_url_is_invalid():
             ]
         }
 
-    response = DataCiteRepositorySearchProvider(fetch_json=fake_fetch_json).search(
-        "invalid url"
-    )
+    response = DataCiteRepositorySearchProvider(fetch_json=fake_fetch_json).search("invalid url")
     results = response.results
 
     assert len(results) == 1
@@ -226,18 +224,20 @@ def test_search_repository_metadata_preserves_provider_result_order():
 
         def search(self, query):
             assert query == "malaria mortality"
-            return RepositorySearchResponse(results=[
-                RepositorySearchResult(
-                    title="Lower",
-                    url="https://example.org/lower",
-                    source="Fake",
-                ),
-                RepositorySearchResult(
-                    title="Higher",
-                    url="https://example.org/higher",
-                    source="Fake",
-                ),
-            ])
+            return RepositorySearchResponse(
+                results=[
+                    RepositorySearchResult(
+                        title="Lower",
+                        url="https://example.org/lower",
+                        source="Fake",
+                    ),
+                    RepositorySearchResult(
+                        title="Higher",
+                        url="https://example.org/higher",
+                        source="Fake",
+                    ),
+                ]
+            )
 
     response = search_repository_metadata(
         " malaria mortality ",
@@ -258,33 +258,35 @@ def test_search_repository_metadata_filters_invalid_results_before_returning():
         name = "mixed"
 
         def search(self, query):
-            return RepositorySearchResponse(results=[
-                RepositorySearchResult(
-                    title="Valid result",
-                    url="https://example.org/valid",
-                    source="Mixed",
-                ),
-                RepositorySearchResult(
-                    title="",
-                    url="https://example.org/missing-title",
-                    source="Mixed",
-                ),
-                RepositorySearchResult(
-                    title="Invalid URL",
-                    url="javascript:alert(1)",
-                    source="Mixed",
-                ),
-                RepositorySearchResult(
-                    title="Second valid result",
-                    url="https://example.org/second-valid",
-                    source="Mixed",
-                ),
-                RepositorySearchResult(
-                    title="Third valid result",
-                    url="https://example.org/third-valid",
-                    source="Mixed",
-                ),
-            ])
+            return RepositorySearchResponse(
+                results=[
+                    RepositorySearchResult(
+                        title="Valid result",
+                        url="https://example.org/valid",
+                        source="Mixed",
+                    ),
+                    RepositorySearchResult(
+                        title="",
+                        url="https://example.org/missing-title",
+                        source="Mixed",
+                    ),
+                    RepositorySearchResult(
+                        title="Invalid URL",
+                        url="javascript:alert(1)",
+                        source="Mixed",
+                    ),
+                    RepositorySearchResult(
+                        title="Second valid result",
+                        url="https://example.org/second-valid",
+                        source="Mixed",
+                    ),
+                    RepositorySearchResult(
+                        title="Third valid result",
+                        url="https://example.org/third-valid",
+                        source="Mixed",
+                    ),
+                ]
+            )
 
     response = search_repository_metadata("malaria mortality", providers=[MixedProvider()])
     results = response.results
@@ -306,13 +308,15 @@ def test_search_repository_metadata_returns_partial_results_when_one_provider_fa
 
         def search(self, query):
             assert query == "malaria mortality"
-            return RepositorySearchResponse(results=[
-                RepositorySearchResult(
-                    title="Available result",
-                    url="https://example.org/available",
-                    source="Successful",
-                )
-            ])
+            return RepositorySearchResponse(
+                results=[
+                    RepositorySearchResult(
+                        title="Available result",
+                        url="https://example.org/available",
+                        source="Successful",
+                    )
+                ]
+            )
 
     class FailingProvider:
         name = "failing"
@@ -526,38 +530,66 @@ def test_datacite_validates_numeric_and_string_point_coordinates(point, expected
     "box, expected",
     [
         (
-            {"westBoundLongitude": 0, "eastBoundLongitude": "10",
-             "southBoundLatitude": 0, "northBoundLatitude": 20.5},
+            {
+                "westBoundLongitude": 0,
+                "eastBoundLongitude": "10",
+                "southBoundLatitude": 0,
+                "northBoundLatitude": 20.5,
+            },
             "0, 0 to 20.5, 10",
         ),
         (
-            {"westBoundLongitude": 170, "eastBoundLongitude": -170,
-             "southBoundLatitude": -20, "northBoundLatitude": 20},
+            {
+                "westBoundLongitude": 170,
+                "eastBoundLongitude": -170,
+                "southBoundLatitude": -20,
+                "northBoundLatitude": 20,
+            },
             "-20, 170 to 20, -170",
         ),
         (
-            {"westBoundLongitude": -180, "eastBoundLongitude": 180,
-             "southBoundLatitude": -90, "northBoundLatitude": 90},
+            {
+                "westBoundLongitude": -180,
+                "eastBoundLongitude": 180,
+                "southBoundLatitude": -90,
+                "northBoundLatitude": 90,
+            },
             "-90, -180 to 90, 180",
         ),
         (
-            {"westBoundLongitude": 0, "eastBoundLongitude": 10,
-             "southBoundLatitude": 20, "northBoundLatitude": 10},
+            {
+                "westBoundLongitude": 0,
+                "eastBoundLongitude": 10,
+                "southBoundLatitude": 20,
+                "northBoundLatitude": 10,
+            },
             "NA",
         ),
         (
-            {"westBoundLongitude": 0, "eastBoundLongitude": 181,
-             "southBoundLatitude": 0, "northBoundLatitude": 10},
+            {
+                "westBoundLongitude": 0,
+                "eastBoundLongitude": 181,
+                "southBoundLatitude": 0,
+                "northBoundLatitude": 10,
+            },
             "NA",
         ),
         (
-            {"westBoundLongitude": 0, "eastBoundLongitude": 10,
-             "southBoundLatitude": "-inf", "northBoundLatitude": 10},
+            {
+                "westBoundLongitude": 0,
+                "eastBoundLongitude": 10,
+                "southBoundLatitude": "-inf",
+                "northBoundLatitude": 10,
+            },
             "NA",
         ),
         (
-            {"westBoundLongitude": 0, "eastBoundLongitude": 10,
-             "southBoundLatitude": False, "northBoundLatitude": 10},
+            {
+                "westBoundLongitude": 0,
+                "eastBoundLongitude": 10,
+                "southBoundLatitude": False,
+                "northBoundLatitude": 10,
+            },
             "NA",
         ),
         ({"westBoundLongitude": 0, "southBoundLatitude": 0, "northBoundLatitude": 10}, "NA"),

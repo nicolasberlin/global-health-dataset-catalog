@@ -13,9 +13,7 @@ from collector.models import DistributionCandidate
 from collector.parsing.html_text import html_to_text
 from collector.url_utils import normalize_http_url
 
-ARTICLE_PATH = re.compile(
-    r"^/articles/(?:[a-z_]+/[^/]+/)?([1-9][0-9]*)(?:/([1-9][0-9]*))?/?$"
-)
+ARTICLE_PATH = re.compile(r"^/articles/(?:[a-z_]+/[^/]+/)?([1-9][0-9]*)(?:/([1-9][0-9]*))?/?$")
 API_ORIGIN = "https://api.figshare.com"
 
 
@@ -44,8 +42,11 @@ class FigshareConnector:
             raise ValueError("Unsupported Figshare reference")
         match = ARTICLE_PATH.fullmatch(urlsplit(url).path)
         return RecordIdentity(
-            platform=self.name, repository_origin=API_ORIGIN, kind="dataset",
-            native_id=match[1], version=match[2] or "",
+            platform=self.name,
+            repository_origin=API_ORIGIN,
+            kind="dataset",
+            native_id=match[1],
+            version=match[2] or "",
         )
 
     def normalize(self, url: str, payload: dict | list) -> NormalizedRecord:
@@ -67,39 +68,58 @@ class FigshareConnector:
                 raise ValueError("Invalid Figshare file record")
             file_id, filename = positive_id(file.get("id")), text(file.get("name"))
             download_url = text(file.get("download_url"))
-            if (not file_id or file_id in file_ids or not filename
-                    or normalize_http_url(download_url) is None):
+            if (
+                not file_id
+                or file_id in file_ids
+                or not filename
+                or normalize_http_url(download_url) is None
+            ):
                 raise ValueError("Invalid or ambiguous Figshare file")
             file_ids.add(file_id)
             mime = text(file.get("mimetype"))
             fmt, ext = guess_format(filename, mime_type=mime)
-            resources.append(DistributionCandidate(
-                url=download_url, format=fmt, probability=1.0,
-                extension=ext, anchor=filename, mime_type=mime,
-                signals={
-                    "resource_key": f"figshare:{identifier}:version:{version}:file:{file_id}",
-                    "restricted": payload.get("is_embargoed") is True,
-                    "size_bytes": file.get("size"),
-                },
-            ))
+            resources.append(
+                DistributionCandidate(
+                    url=download_url,
+                    format=fmt,
+                    probability=1.0,
+                    extension=ext,
+                    anchor=filename,
+                    mime_type=mime,
+                    signals={
+                        "resource_key": f"figshare:{identifier}:version:{version}:file:{file_id}",
+                        "restricted": payload.get("is_embargoed") is True,
+                        "size_bytes": file.get("size"),
+                    },
+                )
+            )
         license_info = payload.get("license")
         license_name = text(license_info.get("name")) if isinstance(license_info, dict) else ""
         doi = normalize_doi(payload.get("doi"))
         return NormalizedRecord(
             identity=RecordIdentity(
-                platform=self.name, repository_origin=API_ORIGIN, kind="dataset",
-                native_id=identifier, persistent_id=doi, version=version,
+                platform=self.name,
+                repository_origin=API_ORIGIN,
+                kind="dataset",
+                native_id=identifier,
+                persistent_id=doi,
+                version=version,
             ),
-            landing_url=url, metadata_source_url=api_url,
+            landing_url=url,
+            metadata_source_url=api_url,
             title=text(payload.get("title")),
             description=html_to_text(text(payload.get("description"))),
             publisher=text(payload.get("publisher")),
             publication_date=text(payload.get("published_date")),
-            license=license_name, doi=doi, resources=tuple(resources),
+            license=license_name,
+            doi=doi,
+            resources=tuple(resources),
         )
 
     def scope_resources(
-        self, url: str, resources: list[DistributionCandidate],
+        self,
+        url: str,
+        resources: list[DistributionCandidate],
         known_record: NormalizedRecord | None = None,
     ) -> list[DistributionCandidate]:
         if known_record is not None:

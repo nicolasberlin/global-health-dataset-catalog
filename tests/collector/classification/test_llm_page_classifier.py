@@ -132,17 +132,11 @@ def test_llm_page_classifier_bounds_untrusted_payload():
     assert len(page_payload["headings"][0]) == MAX_PAGE_SHORT_TEXT_CHARS
     assert tuple(page_payload["metadata"]) == DATASET_METADATA_KEYS
     assert len(page_payload["metadata"]["Dataset URL"]) == MAX_PAGE_URL_CHARS
-    assert len(page_payload["metadata"]["Disease(s)"]) == (
-        MAX_PAGE_METADATA_VALUE_CHARS
-    )
-    assert len(page_payload["metadata"]["Description of dataset"]) == (
-        MAX_PAGE_DESCRIPTION_CHARS
-    )
+    assert len(page_payload["metadata"]["Disease(s)"]) == (MAX_PAGE_METADATA_VALUE_CHARS)
+    assert len(page_payload["metadata"]["Description of dataset"]) == (MAX_PAGE_DESCRIPTION_CHARS)
     assert len(client.payload["distributions"]) == MAX_DISTRIBUTIONS
     assert len(distribution_payload["format"]) == MAX_PAGE_FORMAT_CHARS
-    assert len(distribution_payload["nearby_text"]) == (
-        MAX_PAGE_DISTRIBUTION_CONTEXT_CHARS
-    )
+    assert len(distribution_payload["nearby_text"]) == (MAX_PAGE_DISTRIBUTION_CONTEXT_CHARS)
 
 
 def test_default_page_classifier_uses_three_epfl_rcp_voters():
@@ -150,7 +144,9 @@ def test_default_page_classifier_uses_three_epfl_rcp_voters():
 
     assert isinstance(classifier, EnsemblePageClassifier)
     assert classifier.voter_ids == (
-        "epfl_rcp", "epfl_rcp_gemma_meditron", "epfl_rcp_apertus_meditron"
+        "epfl_rcp",
+        "epfl_rcp_gemma_meditron",
+        "epfl_rcp_apertus_meditron",
     )
     assert classifier.votes_required == 2
     assert classifier.minimum_successful_votes == 3
@@ -161,7 +157,9 @@ def test_default_repository_classifier_uses_three_epfl_rcp_voters():
 
     assert isinstance(classifier, EnsembleRepositoryRelevanceClassifier)
     assert classifier.voter_ids == (
-        "epfl_rcp", "epfl_rcp_gemma_meditron", "epfl_rcp_apertus_meditron"
+        "epfl_rcp",
+        "epfl_rcp_gemma_meditron",
+        "epfl_rcp_apertus_meditron",
     )
     assert classifier.votes_required == 2
     assert classifier.minimum_successful_votes == 3
@@ -232,9 +230,13 @@ def test_llm_page_classifier_wraps_client_failures():
 
 def test_http_json_llm_client_uses_provider_config():
     captured = {}
-    response = io.BytesIO(json.dumps({
-        "output_text": json.dumps(_valid_llm_response()),
-    }).encode("utf-8"))
+    response = io.BytesIO(
+        json.dumps(
+            {
+                "output_text": json.dumps(_valid_llm_response()),
+            }
+        ).encode("utf-8")
+    )
 
     def fake_request(request, timeout):
         captured["request"] = request
@@ -275,8 +277,10 @@ def test_http_json_llm_client_uses_provider_config():
 
 def test_epfl_rcp_provider_config_builds_chat_completions_request():
     provider = epfl_rcp_chat_completions_provider_config(
-        name="EPFL RCP", model_env_var="RCP_DEEPSEEK_MODEL",
-        default_model=DEFAULT_DEEPSEEK_RCP_MODEL, api_key_env_var="RCP_DEEPSEEK_API_KEY",
+        name="EPFL RCP",
+        model_env_var="RCP_DEEPSEEK_MODEL",
+        default_model=DEFAULT_DEEPSEEK_RCP_MODEL,
+        api_key_env_var="RCP_DEEPSEEK_API_KEY",
         request_body_builder=_build_dataset_page_eligibility_request_body,
     )
 
@@ -294,18 +298,21 @@ def test_epfl_rcp_provider_config_builds_chat_completions_request():
     assert "metadata object as the primary evidence" in body["messages"][0]["content"]
     assert '"accepted"' in body["messages"][0]["content"]
     assert json.loads(body["messages"][1]["content"]) == payload
-    assert provider.response_text_extractor(
-        {
-            "choices": [
-                {
-                    "message": {
-                        "role": "assistant",
-                        "content": '{"accepted": true}',
+    assert (
+        provider.response_text_extractor(
+            {
+                "choices": [
+                    {
+                        "message": {
+                            "role": "assistant",
+                            "content": '{"accepted": true}',
+                        }
                     }
-                }
-            ]
-        }
-    ) == '{"accepted": true}'
+                ]
+            }
+        )
+        == '{"accepted": true}'
+    )
 
 
 def test_repository_relevance_classifier_returns_repository_classification():
@@ -439,8 +446,10 @@ def test_repository_relevance_classifier_bounds_untrusted_payload():
 
 def test_epfl_rcp_repository_provider_uses_relevance_prompt_and_schema():
     provider = epfl_rcp_chat_completions_provider_config(
-        name="EPFL RCP", model_env_var="RCP_DEEPSEEK_MODEL",
-        default_model=DEFAULT_DEEPSEEK_RCP_MODEL, api_key_env_var="RCP_DEEPSEEK_API_KEY",
+        name="EPFL RCP",
+        model_env_var="RCP_DEEPSEEK_MODEL",
+        default_model=DEFAULT_DEEPSEEK_RCP_MODEL,
+        api_key_env_var="RCP_DEEPSEEK_API_KEY",
         request_body_builder=_build_epfl_rcp_repository_relevance_request_body,
     )
 
@@ -475,16 +484,21 @@ def test_http_json_llm_client_bounds_response_before_parsing(extra_bytes):
     response = Response(body)
     client = HTTPJSONLLMClient(
         provider=LLMProviderConfig(
-            name="Test", endpoint_url="https://llm.example.org/classify",
-            api_key_env_var="TEST_KEY", model_env_var="TEST_MODEL", default_model="test",
+            name="Test",
+            endpoint_url="https://llm.example.org/classify",
+            api_key_env_var="TEST_KEY",
+            model_env_var="TEST_MODEL",
+            default_model="test",
             request_body_builder=_fake_request_body,
             response_text_extractor=_fake_response_text,
         ),
-        api_key="test", request=lambda *args, **kwargs: response,
+        api_key="test",
+        request=lambda *args, **kwargs: response,
     )
     if extra_bytes:
         with pytest.raises(
-            ClassificationError, match="Provider response is too large",
+            ClassificationError,
+            match="Provider response is too large",
         ) as caught:
             client.classify_payload({})
         assert caught.value.diagnostics[0].code == "llm_response_too_large"
@@ -599,7 +613,8 @@ def test_feature_classifiers_wrap_unexpected_client_failures_with_original_cause
         classifier.classify(*args)
     expected = (
         "LLM page classification failed."
-        if kind == "page" else "LLM repository relevance classification failed."
+        if kind == "page"
+        else "LLM repository relevance classification failed."
     )
     assert str(caught.value) == expected
     assert caught.value.__cause__ is failure

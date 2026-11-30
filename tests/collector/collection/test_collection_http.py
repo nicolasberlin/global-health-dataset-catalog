@@ -58,7 +58,8 @@ def test_unreadable_response_retains_successful_transport_evidence(monkeypatch, 
 def test_oversized_response_remains_bounded(monkeypatch):
     response = Response(b"{}SECRET")
     monkeypatch.setattr(
-        "collector.collection.connectors.http.open_public_http_url", lambda *a, **k: response,
+        "collector.collection.connectors.http.open_public_http_url",
+        lambda *a, **k: response,
     )
     with pytest.raises(CollectionResponseError) as caught:
         fetch_record_json(URL, max_bytes=2)
@@ -105,6 +106,7 @@ def test_body_read_timeout_preserves_received_headers(monkeypatch):
     class SlowResponse(Response):
         def read(self, *args):
             raise TimeoutError("private provider text")
+
     monkeypatch.setattr(
         "collector.collection.connectors.http.open_public_http_url",
         lambda *a, **k: SlowResponse(b""),
@@ -115,13 +117,18 @@ def test_body_read_timeout_preserves_received_headers(monkeypatch):
     assert caught.value.diagnostics[0].code == "repository_timeout"
 
 
-@pytest.mark.parametrize("error", [
-    URLError(TimeoutError()), socket.timeout(), URLError(socket.timeout()),
-    URLError(ConnectionResetError()),
-    URLError(socket.gaierror(socket.EAI_AGAIN, "temporary DNS failure")),
-    HTTPError(URL, 429, "rate limited", {"Retry-After": "2"}, io.BytesIO()),
-    HTTPError(URL, 503, "unavailable", {}, io.BytesIO()),
-])
+@pytest.mark.parametrize(
+    "error",
+    [
+        URLError(TimeoutError()),
+        socket.timeout(),
+        URLError(socket.timeout()),
+        URLError(ConnectionResetError()),
+        URLError(socket.gaierror(socket.EAI_AGAIN, "temporary DNS failure")),
+        HTTPError(URL, 429, "rate limited", {"Retry-After": "2"}, io.BytesIO()),
+        HTTPError(URL, 503, "unavailable", {}, io.BytesIO()),
+    ],
+)
 def test_transient_metadata_error_retries_then_succeeds(monkeypatch, error):
     calls, sleeps = [], []
 
@@ -140,12 +147,15 @@ def test_transient_metadata_error_retries_then_succeeds(monkeypatch, error):
         assert error.fp.closed
 
 
-@pytest.mark.parametrize("error", [
-    HTTPError(URL, 403, "forbidden", {}, io.BytesIO()),
-    HTTPError(URL, 406, "not acceptable", {}, io.BytesIO()),
-    URLError(ssl.SSLCertVerificationError("bad certificate")),
-    URLError(socket.gaierror(socket.EAI_NONAME, "unknown host")),
-])
+@pytest.mark.parametrize(
+    "error",
+    [
+        HTTPError(URL, 403, "forbidden", {}, io.BytesIO()),
+        HTTPError(URL, 406, "not acceptable", {}, io.BytesIO()),
+        URLError(ssl.SSLCertVerificationError("bad certificate")),
+        URLError(socket.gaierror(socket.EAI_NONAME, "unknown host")),
+    ],
+)
 def test_permanent_failures_are_not_retried(monkeypatch, error):
     calls = []
 
@@ -155,7 +165,8 @@ def test_permanent_failures_are_not_retried(monkeypatch, error):
 
     monkeypatch.setattr("collector.collection.connectors.http.open_public_http_url", fail)
     monkeypatch.setattr(
-        "collector.collection.connectors.http.time.sleep", lambda _: pytest.fail("wait"),
+        "collector.collection.connectors.http.time.sleep",
+        lambda _: pytest.fail("wait"),
     )
     with pytest.raises(CollectionTransportError) as caught:
         fetch_record_json(URL)
@@ -179,16 +190,21 @@ def test_network_retries_are_bounded_and_keep_last_error(monkeypatch):
     assert "private" not in json.dumps(caught.value.diagnostics[0].to_dict())
 
 
-@pytest.mark.parametrize("header", [
-    "120", format_datetime(datetime.now(timezone.utc) + timedelta(minutes=2)),
-])
+@pytest.mark.parametrize(
+    "header",
+    [
+        "120",
+        format_datetime(datetime.now(timezone.utc) + timedelta(minutes=2)),
+    ],
+)
 def test_long_retry_after_is_preserved_without_shortening(monkeypatch, header):
     def fail(*args, **kwargs):
         raise HTTPError(URL, 429, "limited", {"Retry-After": header}, io.BytesIO())
 
     monkeypatch.setattr("collector.collection.connectors.http.open_public_http_url", fail)
     monkeypatch.setattr(
-        "collector.collection.connectors.http.time.sleep", lambda _: pytest.fail("wait"),
+        "collector.collection.connectors.http.time.sleep",
+        lambda _: pytest.fail("wait"),
     )
     with pytest.raises(CollectionTransportError) as caught:
         fetch_record_json(URL)
@@ -220,17 +236,24 @@ def test_retry_after_exceeding_remaining_budget_does_not_wait(monkeypatch):
 
     monkeypatch.setattr("collector.collection.connectors.http.open_public_http_url", fail)
     monkeypatch.setattr(
-        "collector.collection.connectors.http.time.sleep", lambda _: pytest.fail("wait"),
+        "collector.collection.connectors.http.time.sleep",
+        lambda _: pytest.fail("wait"),
     )
     with collection_budget(seconds=5), pytest.raises(CollectionTransportError) as caught:
         fetch_record_json(URL)
     assert caught.value.request_attempts == 1
 
 
-@pytest.mark.parametrize("kwargs", [
-    {"timeout": float("nan")}, {"timeout": 0}, {"max_attempts": 4},
-    {"max_attempts": True}, {"max_retry_wait": float("inf")},
-])
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"timeout": float("nan")},
+        {"timeout": 0},
+        {"max_attempts": 4},
+        {"max_attempts": True},
+        {"max_retry_wait": float("inf")},
+    ],
+)
 def test_invalid_transport_configuration_fails_before_network(monkeypatch, kwargs):
     monkeypatch.setattr(
         "collector.collection.connectors.http.open_public_http_url",
