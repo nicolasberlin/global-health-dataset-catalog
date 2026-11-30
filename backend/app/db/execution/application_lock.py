@@ -28,6 +28,13 @@ _ownership: ContextVar[ApplicationOwnership | None] = ContextVar(
 
 
 class ApplicationOwnership:
+    """Track the API instance that owns the PostgreSQL schema.
+
+    The lock is held by a dedicated PostgreSQL connection. Each new owner
+    records a generation ID in the database so workers from a previous owner
+    cannot claim more work after ownership changes.
+    """
+
     def __init__(self, connection, key: int, *, probe_timeout: float = 2.0):
         self.connection, self.key = connection, key
         self.probe_timeout = probe_timeout

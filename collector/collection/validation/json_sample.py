@@ -27,6 +27,11 @@ def reject_json_constant(value: str) -> None:
 
 
 def read_json_prefix(sample: bytes) -> object:
+    """Recover complete data from the start of a possibly truncated JSON body.
+
+    A sample can end inside a value. Raise ``ValueError`` for malformed JSON
+    or an unfinished value for a recognized API error field.
+    """
     # An incomplete final UTF-8 code point is expected at a byte boundary;
     # invalid encoding elsewhere must still fail.
     decoder = codecs.getincrementaldecoder("utf-8-sig")()
@@ -44,6 +49,13 @@ def read_json_prefix(sample: bytes) -> object:
 
 
 class _PrefixReader:
+    """Parse JSON values while tracking the position within the sample.
+
+    ``value`` and ``container`` return a pair of the parsed value and a flag
+    indicating whether it is complete. An unfinished container can still
+    contain usable fields or elements.
+    """
+
     def __init__(self, text: str):
         self.text = text
         self.position = 0

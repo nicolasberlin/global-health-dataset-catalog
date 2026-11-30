@@ -543,6 +543,11 @@ def client_lock():
 
 
 def _recovery_context(client, args):
+    """Bind a saved search command to its original server and session.
+
+    Record the API base URL and access mode. In public mode, also record the
+    request origin and a hash of the cookies sent to the search endpoint.
+    """
     session = "local"
     if args.access_mode == "public":
         request = Request(client.base_url + "/collector/searches")
@@ -556,6 +561,12 @@ def _recovery_context(client, args):
 
 
 def _read_pending_search():
+    """Load the saved search command for a possible retry.
+
+    Return ``None`` if the recovery file is missing. Raise ``APIError`` if the
+    file is unreadable or invalid, since a previous request may already have
+    been accepted and sending a new search could create a duplicate.
+    """
     try:
         with DEFAULT_PENDING_FILE.open("rb") as handle:
             raw = handle.read(MAX_REQUEST_BYTES + 1)
@@ -657,6 +668,12 @@ def startup_checks(client, *, processing, access_mode="local", process=None):
 
 
 def run(args, resources: ExitStack):
+    """Submit a search or retrieve the latest one and save its report.
+
+    Save the idempotency key before submitting a search. If the API response
+    is lost, the same query on the original server and session reuses the key
+    so the API can return the result of the original command.
+    """
     report, client, report_saved = {"base_url": args.base_url}, None, False
     process = None
     if args.query:

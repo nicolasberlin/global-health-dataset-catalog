@@ -83,6 +83,13 @@ async def claim_vote(
 
 
 def _check_vote_retry(scope, vote):
+    """Raise ``ClassificationError`` when another attempt is blocked.
+
+    Check whether the automatic retry window has expired or the provider's
+    retry time is still in the future. Within the same retry cycle, also check
+    whether the previous errors allow a retry and whether the vote has reached
+    the attempt limit for those errors.
+    """
     policy = RetryPolicy.configured()
     now = datetime.now(timezone.utc)
     if (

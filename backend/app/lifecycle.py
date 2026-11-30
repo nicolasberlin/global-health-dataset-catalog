@@ -63,6 +63,12 @@ async def local_read_lifespan(application: FastAPI) -> AsyncIterator[None]:
 
 @asynccontextmanager
 async def lifespan(application: FastAPI) -> AsyncIterator[None]:
+    """Manage API startup and shutdown while holding the database schema lock.
+
+    Acquire the lock before preparing the schema. Publish the new worker
+    generation before marking interrupted work as failed. Start workers before
+    marking the API ready and stop them before closing the connection pool.
+    """
     application.state.ready = False
     application.state.runtime_enforced = True
     application.state.ownership = None

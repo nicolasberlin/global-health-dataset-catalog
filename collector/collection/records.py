@@ -10,6 +10,12 @@ from collector.models import DistributionCandidate
 
 @dataclass(frozen=True)
 class RecordIdentity:
+    """Store the identifiers and version of one repository dataset or file.
+
+    For a file, keep its identifiers here. If the connector also records the
+    parent dataset's identifier, store it in ``NormalizedRecord.parent_persistent_id``.
+    """
+
     platform: str
     repository_origin: str
     kind: Literal["dataset", "file"]

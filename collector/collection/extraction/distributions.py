@@ -56,6 +56,12 @@ EXCLUDED_EXTENSIONS = {".pdf", ".html", ".htm", ".png", ".jpg", ".jpeg", ".gif",
 
 
 def extract_distributions(page: PageSnapshot) -> list[DistributionCandidate]:
+    """Find candidate downloads using dataset metadata and HTML links.
+
+    Use the dataset already selected in the snapshot when available. Otherwise,
+    resolve it from the raw JSON-LD and skip page-wide links on pages with
+    several datasets. Return an empty list if the dataset selection is ambiguous.
+    """
     check_collection_budget()
     if page.dataset_metadata_ambiguous:
         return []

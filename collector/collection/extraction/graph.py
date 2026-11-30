@@ -28,6 +28,12 @@ def select_dataset_scope(
     expected_identity: dict[str, str] | None = None,
     limits: ExtractionLimits = DEFAULT_EXTRACTION_LIMITS,
 ) -> DatasetScope:
+    """Match the page or expected record to a JSON-LD ``Dataset`` node.
+
+    Accept a single candidate directly. With several candidates, rank matches
+    by DOI first, followed by repository ID, the page's ``mainEntity`` and the
+    page URL. Flag ambiguity if none match or the highest score is tied.
+    """
     objects = list(json_objects(evidence, limits))
     index: dict[str, dict[str, object]] = {}
     for node in objects:

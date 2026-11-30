@@ -11,6 +11,12 @@ from collector.diagnostics import Diagnostic
 
 
 async def schedule_llm_retry(item_id, version, diagnostics, *, collection=False):
+    """Requeue the same task while keeping its reserved processing slot.
+
+    Return ``(handled, diagnostics)``. ``handled`` is true if the retry was
+    scheduled or the original worker claim is no longer active. When false,
+    the caller records the final failure with the returned diagnostics.
+    """
     table = "collection_jobs" if collection else "repository_candidates"
     column = "status" if collection else "classification_status"
     running, queued = ("running", "pending") if collection else ("classifying", "queued")

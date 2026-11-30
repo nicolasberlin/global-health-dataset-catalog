@@ -175,6 +175,12 @@ def _needs_partial_get(probe: HTTPProbe) -> bool:
 
 
 def _response_status(probe: HTTPProbe, format_name: str) -> tuple[ValidationStatus, str]:
+    """Decide whether the response confirms access to recognizable data.
+
+    ``available`` confirms access to data in the sample. An HTTP 403 on its
+    own is ``unconfirmed``. Report ``restricted`` when the response shows that
+    authentication or permission is required.
+    """
     code = probe.status_code
     if code == 401:
         return "restricted", "Authentication or access permission is required."

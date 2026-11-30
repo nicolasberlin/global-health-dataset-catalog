@@ -32,6 +32,13 @@ def extract_page(
     url: str, html: str, *, limits: ExtractionLimits = DEFAULT_EXTRACTION_LIMITS,
     expected_identity: dict[str, str] | None = None,
 ) -> PageSnapshot:
+    """Build a snapshot of the page and the dataset it describes.
+
+    When a page lists several datasets, take the title and description from
+    the selected JSON-LD node and omit page-wide links. If no dataset can be
+    singled out, flag the ambiguity and omit metadata that could belong to
+    another dataset.
+    """
     parser = _PageHTMLParser(url, limits)
     _feed_html(parser, html)
     if parser._active_json_ld_parts is not None:

@@ -15,6 +15,13 @@ EXCLUDED_RESOURCE_FORMATS = {"HTML", "HTM", "PDF", "PNG", "JPG", "JPEG", "GIF", 
 
 @dataclass
 class ResourceCheckState:
+    """Share the check count and failed results across collection methods.
+
+    Track attempts by resource and validation context. API and HTML discovery
+    can share one HTTP check, while the browser can check the same resource
+    separately.
+    """
+
     attempted: set[tuple[str, str]] = field(default_factory=set)
     checked: int = 0
     failures: list[ValidationResult] = field(default_factory=list)
@@ -37,6 +44,12 @@ def retain_validated_resources(
     context: str = "http",
     on_check: Callable[[DistributionCandidate, ValidationResult], None] | None = None,
 ) -> ResourceSelection:
+    """Check the most likely downloads first and keep the ones that pass.
+
+    Stop at the configured check or save limit. If the collection deadline
+    expires, return the resources already validated in this call and set
+    ``budget_exhausted``. If none passed, propagate ``CollectionBudgetExceeded``.
+    """
     state = state if state is not None else ResourceCheckState()
     selection = ResourceSelection()
     for resource in sorted(resources, key=lambda item: item.probability, reverse=True):
